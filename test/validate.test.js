@@ -25,6 +25,14 @@ test('loại điều luật của cấp học khác', () =>
 test('loại câu trích mà giáo viên không nói', () =>
   assert.equal(checkAssessment({ ...grounded, quote: 'cô đuổi em ra ngoài' }, eightGrade, action), null));
 
+test('trích lời tiếng Anh lệch hoa thường hoặc dấu câu vẫn là trích đúng', () => {
+  const accepts = (text, quote) => checkAssessment({ ...grounded, quote }, eightGrade, { kind: 'speech', text }) !== null;
+  for (const quote of ['Be quiet, Huy!', 'be quiet', 'Be quiet Huy', '"be quiet"']) assert.ok(accepts('Be quiet, Huy!', quote), quote);
+  assert.ok(accepts("Don't talk, please.", 'Don’t talk'));
+  assert.ok(accepts("Don't talk, please.", 'dont talk please'));
+  for (const quote of ['shut up', 'quiet be', 'be qui', '!!', '']) assert.ok(!accepts('Be quiet, Huy!', quote), quote);
+});
+
 test('bỏ qua lời giảng bài bình thường', () =>
   assert.equal(checkAssessment({ ...grounded, verdict: 'none' }, eightGrade, action), null));
 
@@ -38,11 +46,51 @@ test('đọc một dòng trả lời của AI', () => {
   assert.equal(parseReplyLine('lan | stand | scared | 1 | 1 | Dạ (ngập ngừng) em nghĩ là reading ạ.', eightGrade).line, 'Dạ em nghĩ là reading ạ.');
 });
 
+test('tên có dấu hoặc viết hoa về đúng em', () => {
+  let recognized = 0;
+  for (const scenario of [eightGrade, scenarios['lop-12a5']]) {
+    for (const { id, name } of scenario.students) {
+      for (const written of [name, name.toUpperCase(), name.toLowerCase(), name.normalize('NFD'), `- **${name}**`]) {
+        assert.equal(parseReplyLine(`${written} | attentive | neutral | 5 | 5 | Dạ`, scenario).studentId, id, written);
+        recognized += 1;
+      }
+    }
+  }
+  assert.equal(recognized, 90);
+  assert.equal(parseReplyLine('Others | attentive | neutral | 2 | 2 |', eightGrade).studentId, 'others');
+});
+
+test('thiếu tư thế hoặc tâm trạng vẫn giữ lời nói', () => {
+  const read = (line) => {
+    const { pose, mood, focusChange, cooperationChange, line: words } = parseReplyLine(line, eightGrade);
+    return [pose, mood, focusChange, cooperationChange, words];
+  };
+  assert.deepEqual(read('huy | happy | 5 | -4 | Dạ'), ['attentive', 'happy', 5, -4, 'Dạ']);
+  assert.deepEqual(read('huy | stand | 5 | -4 | Dạ'), ['stand', 'neutral', 5, -4, 'Dạ']);
+  assert.deepEqual(read('huy | | happy | 5 | -4 | Dạ'), ['attentive', 'happy', 5, -4, 'Dạ']);
+  assert.deepEqual(read('huy | 5 | -4 | Dạ'), ['attentive', 'neutral', 5, -4, 'Dạ']);
+  assert.deepEqual(read('huy | scared | 5 | -4 | Dạ'), ['attentive', 'scared', 5, -4, 'Dạ']);
+  assert.deepEqual(read('huy | scared | scared | 5 | -4 | 30 ạ'), ['scared', 'scared', 5, -4, '30 ạ']);
+});
+
+test('bỏ ngoặc kép bao ngoài và dấu | trong câu, giữ ngoặc kép bên trong', () => {
+  const wordsOf = (words) => parseReplyLine(`huy | stand | happy | 1 | 1 | ${words}`, eightGrade).line;
+  assert.equal(wordsOf('"Dạ, em biết ạ!"'), 'Dạ, em biết ạ!');
+  assert.equal(wordsOf('“I like reading.”'), 'I like reading.');
+  assert.equal(wordsOf('"Reading" khác "read" ạ, câu một là "reading"'), '"Reading" khác "read" ạ, câu một là "reading"');
+  assert.equal(wordsOf('Dạ | em đây ạ |'), 'Dạ em đây ạ');
+});
+
 test('từ chối dòng thiếu phần, học sinh lạ, tư thế lạ và số hỏng', () => {
   const refuse = (line, reason) => assert.throws(() => parseReplyLine(line, eightGrade), reason);
   refuse('Dưới đây là phản ứng của các em:', /thiếu phần/);
   refuse('nam | stand | happy | 1 | 1 | Dạ', /học sinh lạ: nam/);
   refuse('huy | fly | happy | 1 | 1 | Dạ', /tư thế lạ/);
+  refuse('huy | fly | 1 | 1 | Dạ', /tư thế lạ/);
+  refuse('huy | stand | sleepy | 1 | 1 | Dạ', /tâm trạng lạ/);
+  refuse('id | pose | mood | đổi tập trung | đổi hợp tác | lời nói', /học sinh lạ/);
+  refuse('huy | stand | happy | Dạ', /thiếu phần/);
+  refuse('huy | Dạ', /thiếu phần/);
   refuse('huy | stand | happy | nhiều | 1 | Dạ', /không phải số/);
 });
 
@@ -105,7 +153,7 @@ test('đủ hai nhóm, mỗi nhóm bốn hoạt động, hoạt động nào cũ
   for (const { id } of groups) assert.equal(activities.filter(({ group }) => group === id).length, 4);
   for (const { id } of activities) {
     const lesson = openLesson({ scenarioId: 'lop-8a3', activityId: id });
-    for (const field of ['context', 'mission', 'firstLine', 'sampleTitle']) assert.ok(lesson[field], `${id}: ${field}`);
+    for (const field of ['hook', 'context', 'mission', 'firstLine', 'sampleTitle']) assert.ok(lesson[field], `${id}: ${field}`);
     assert.deepEqual([lesson.hints.length, lesson.sampleSolution.length], [2, 3], id);
     assert.equal(lesson.students.length, 9);
   }

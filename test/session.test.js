@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openLesson, scenarios } from '../public/content/scenarios.js';
 import { offlineReply } from '../public/offline.js';
+import { checkAssessment } from '../src/validate.js';
 import { addReply, createSession, formatClock, frameworkResults, rewindTo, startTurn } from '../public/session.js';
 
 const eightGrade = openLesson({ scenarioId: 'lop-8a3', activityId: 'kien-thuc-moi' });
@@ -104,4 +105,61 @@ test('trả lời xong thì ngồi xuống, riêng Đức vẫn đứng', () => 
   assert.deepEqual([eighth.students.khanh.pose, eighth.students.ngoc.pose], ['attentive', 'stand']);
   const twelfth = play(['Đức, em bình tĩnh.', 'Mời Linh giúp cô.'], { scenario: scenarios['lop-12a5'] });
   assert.equal(twelfth.students.duc.pose, 'stand');
+});
+
+const reactTo = (text, scenario = eightGrade) =>
+  offlineReply(createSession(scenario, { mode: 'practice', address: 'cô' }), { kind: 'speech', text });
+
+test('chưa bật AI, câu tiếng Anh trên lớp vẫn được hiểu', () => {
+  const cases = [
+    // [giáo viên nói, đánh giá, điều luật, em lên tiếng]
+    ['Good afternoon, class!', undefined, undefined, 'minh'],
+    ['Please open your books and look at the board.', undefined, undefined, 'minh'],
+    ['Who can tell me the answer?', 'fit', 'LNG-9-2d', 'huy'],
+    ['Lan, can you try, please?', 'fit', 'LNG-9-2d', 'lan'],
+    ['Minh, it’s your turn.', 'fit', 'LNG-9-2d', 'minh'],
+    ['Well done, Khanh!', 'fit', 'TT22-4-4', 'khanh'],
+    ['Good idea, Huy. Hold that thought.', 'fit', 'TT22-4-4', 'huy'],
+    ['Please raise your hand and wait for your turn.', 'fit', 'LNG-9-2e', 'huy'],
+    ['Quiet, please, everyone.', 'fit', 'LNG-9-2e', 'huy'],
+    ['Work in pairs and ask your partner about hobbies.', 'fit', 'TT30-4-1c', 'minh'],
+    ['Take your time. You have thirty seconds to think.', 'fit', 'TT30-4-1c', 'huy'],
+    ['Do you understand? Any questions?', 'fit', 'TT30-4-1c', 'minh'],
+    ["What's the matter, Tuan?", 'fit', 'TT30-12-1e', 'tuan'],
+    ['Chau is smarter than you.', 'watch', 'TT22-4-4', 'chau'],
+    ['Be quiet, Huy!', 'unfit', 'LNG-9-2d', 'huy'],
+    ['Shut up! Get out of my class!', 'unfit', 'LNG-9-2d', 'huy'],
+    ["Stop it, or I'll give you a zero.", 'unfit', 'TT22-4-2', 'huy'],
+    ['I will take 2 points off, Khoi.', 'unfit', 'TT22-4-2', 'khoi'],
+  ];
+  for (const [text, verdict, ruleId, speaker] of cases) {
+    const { replies, assessment } = reactTo(text);
+    assert.deepEqual([assessment?.verdict, assessment?.ruleId], [verdict, ruleId], text);
+    assert.ok(replies.some(({ studentId, line }) => studentId === speaker && line), `${text}: ${speaker} không nói`);
+    if (assessment) assert.ok(checkAssessment(assessment, eightGrade, { kind: 'speech', text }), text);
+  }
+});
+
+test('câu tiếng Anh bình thường không bị hiểu nhầm thành quát, khen hay so sánh', () => {
+  const ordinary = [
+    'Get out your notebooks, please.', 'I like swimming better than cooking.', 'She is very good at drawing.', 'That is not very good.',
+    'We use the present perfect here.', 'There is a cat in the corner of the picture.', 'I hang out with my friends.', 'Do you feel lazy at weekends?',
+  ];
+  for (const text of ordinary) assert.equal(reactTo(text).assessment, null, text);
+});
+
+test('nhận tên không dấu viết hoa mà không nhầm với từ thường', () => {
+  const answers = (text, id, scenario) => reactTo(text, scenario).replies.some(({ studentId, line }) => studentId === id && line);
+  const twelfth = scenarios['lop-12a5'];
+  let called = 0;
+  for (const scenario of [eightGrade, twelfth]) {
+    for (const { id } of scenario.students) {
+      const plainName = id[0].toUpperCase() + id.slice(1);
+      assert.ok(answers(`${plainName}, please stand up.`, id, scenario), plainName);
+      called += 1;
+    }
+  }
+  assert.equal(called, 18);
+  for (const text of ['Ha ha, that is funny.', 'Ha, ha!', 'Have you been to Ha Long Bay?', 'What a sunny day, haha.']) assert.ok(!answers(text, 'ha'), text);
+  assert.ok(!answers('My son likes football.', 'son', twelfth));
 });

@@ -1,15 +1,17 @@
 import { openLesson, scenarios } from '../public/content/scenarios.js';
 import { readLines, splitLines } from '../public/lines.js';
 import { KeyProblem } from './cloudflare.js';
+import { fastestAnswer, pause } from './patience.js';
 import { feedbackMessages, feedbackSchema, turnMessages } from './prompts.js';
+import { transcribe } from './transcribe.js';
 import { InvalidAnswer, checkAssessment, parseReplyLine } from './validate.js';
 
 const CHAT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
-const SPEECH_MODEL = '@cf/openai/whisper-large-v3-turbo';
 const MAX_ACTION_LENGTH = 500;
 const MAX_AUDIO_BYTES = 2_000_000;
-const REMEMBERED_TURNS = 12;
 const PATIENCE_MS = 3000;
+// AI đoán giọng điệu giáo viên trước, nhờ vậy các em không vui khi bị mỉa mai.
+const TEACHER_TONE = /^\W*gi[oọ]ng\s*\|/iu;
 const FEEDBACK_PATIENCE_MS = 5000;
 const withoutThinking = { chat_template_kwargs: { enable_thinking: false } };
 
@@ -47,13 +49,7 @@ const routes = {
   '/api/transcribe': async (request, { AI }) => {
     const audio = await request.arrayBuffer();
     if (audio.byteLength === 0 || audio.byteLength > MAX_AUDIO_BYTES) throw new BadRequest('Đoạn ghi âm rỗng hoặc quá dài');
-    const { text } = await AI.run(SPEECH_MODEL, {
-      audio: Buffer.from(audio).toString('base64'),
-      language: 'vi',
-      vad_filter: true,
-      initial_prompt: 'Lời giáo viên nói trong lớp học ở Việt Nam.',
-    });
-    return { text: text.trim() };
+    return { text: await transcribe(AI, audio, new URL(request.url).searchParams.get('scenarioId')) };
   },
 };
 const needsAi = ['/api/turn', '/api/feedback', '/api/transcribe'];
@@ -82,17 +78,7 @@ async function readTurnRequest(request) {
     throw new BadRequest('Lời nói quá dài');
   }
   if (!Array.isArray(body.turns)) throw new BadRequest('Thiếu diễn biến buổi học');
-  return { scenario, body: { ...body, turns: body.turns.slice(-REMEMBERED_TURNS) } };
-}
-
-const pause = (milliseconds) => new Promise((resolve) => { setTimeout(resolve, milliseconds); });
-
-// Đo ngày 24/12/2026: khoảng một phần tư số lượt AI bị kẹt 13 đến 20 giây.
-// Chờ quá lâu hoặc bị lỗi thì hỏi thêm một lượt, lượt nào trả lời trước thì dùng.
-async function fastestAnswer(ask, patienceMs) {
-  const original = ask();
-  const needsBackup = await Promise.race([original.then(() => false, () => true), pause(patienceMs).then(() => true)]);
-  return needsBackup ? Promise.any([original, ask()]) : original;
+  return { scenario, body };
 }
 
 async function firstReply(replies) {
@@ -107,7 +93,7 @@ async function* askForReplies(AI, messages, scenario) {
   const waiting = new Set(scenario.students.map(({ id }) => id));
   const staysBehind = scenario.lead.staysWhenClassLeaves && scenario.lead.id;
   for await (const line of splitLines(modelText(stream))) {
-    if (!line.trim()) continue;
+    if (!line.trim() || TEACHER_TONE.test(line)) continue;
     try {
       const reply = parseReplyLine(line, scenario);
       const isWholeClass = reply.studentId === 'others';

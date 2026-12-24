@@ -63,6 +63,13 @@ const post = async (path, body, services) => {
 };
 const voiceIn = (state) => ({ status: () => ({ state, percent: 0 }), say: async (text, voice) => `${voice.style}: ${text}` });
 
+test('dòng AI đoán giọng giáo viên không thành học sinh, cũng không bị báo lỗi', async (context) => {
+  const warn = context.mock.method(console, 'warn', () => {});
+  const { answer } = await send('/api/turn', turnRequest, { content: 'Giọng | mỉa mai\nhuy | head_down | hurt | -8 | -12 |' });
+  assert.deepEqual(answer.map(({ studentId }) => studentId), ['huy']);
+  assert.equal(warn.mock.callCount(), 0);
+});
+
 test('chưa có khoá thì báo chưa bật AI', async () => {
   const services = { voice: voiceIn('missing') };
   assert.deepEqual(JSON.parse((await post('/api/status', {}, services)).text), { hasAi: false, voice: { state: 'missing', percent: 0 } });
@@ -109,6 +116,37 @@ test('AI nhận đủ tính cách, diễn biến và hành động tự do', asy
   assert.match(system, /sợ nói sai vì từng bị cười/);
   assert.match(user, /Giáo viên: Chào lớp\.\nhuy: Em chào cô ạ!/);
   assert.match(user, /\[Hành động\] Đưa khăn giấy cho Lan/);
+});
+
+test('AI được đọc bảng, nội quy, chỗ ngồi và chỉ chép lại 12 lượt cuối', async (context) => {
+  context.mock.method(console, 'warn', () => {});
+  const turns = Array.from({ length: 14 }, (_, index) => ({ action: { kind: 'speech', text: `Câu số ${index + 1}.` }, replies: [] }));
+  turns[0].replies = [{ studentId: 'tuan', line: 'Em chào cô ạ.' }];
+  const { calls } = await send('/api/turn', { ...turnRequest, turns }, { content: written });
+  const [system, user] = calls[0].input.messages.map(({ content }) => content);
+  assert.match(system, /Dòng 2: She enjoys cooking\./);
+  assert.match(system, /Giơ tay và chờ được mời/);
+  assert.match(system, /Huy ngồi cạnh Hà/);
+  assert.doesNotMatch(user, /Câu số 2\./);
+  assert.match(user, /Câu số 3\./);
+  assert.match(user, /- tuan: .*Câu gần nhất: "Em chào cô ạ\."/);
+});
+
+test('chọn thầy thì ví dụ cũng gọi là thầy', async (context) => {
+  context.mock.method(console, 'warn', () => {});
+  const { calls } = await send('/api/turn', { ...turnRequest, address: 'thầy' }, { content: written });
+  const { content } = calls[0].input.messages[0];
+  assert.match(content, /thầy đang chờ/);
+  assert.doesNotMatch(content, /(?<!\p{L})cô(?!\p{L})/iu);
+});
+
+test('câu nói thay cùng thứ tiếng với giáo viên', async () => {
+  const promptFor = async (text) => {
+    const { calls } = await send('/api/feedback', { ...turnRequest, action: { kind: 'speech', text } }, { content: JSON.stringify(assessment) });
+    return calls[0].input.messages[0].content;
+  };
+  assert.match(await promptFor('Huy, be quiet! What are you doing?'), /better: .*bằng tiếng Anh/);
+  assert.match(await promptFor('Huy, em trật tự đi.'), /better: .*bằng tiếng Việt, xưng "cô"/);
 });
 
 test('lượt đầu bị kẹt thì hỏi lại và dùng lượt thứ hai', async (context) => {

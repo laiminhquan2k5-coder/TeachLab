@@ -1,4 +1,5 @@
 import { moods, poses } from '../public/content/scenarios.js';
+import { withoutMarks } from '../public/offline.js';
 
 const MAX_CHANGE = 25;
 const MAX_LINE_LENGTH = 200;
@@ -16,17 +17,30 @@ function limitChange(value) {
 }
 
 // Mỗi dòng của AI có dạng: id | pose | mood | đổi tập trung | đổi hợp tác | lời nói
+// AI đôi khi viết thiếu pose hoặc mood, khi đó vẫn giữ lời nói của em.
 export function parseReplyLine(text, scenario) {
-  const [studentId, pose, mood, focusChange, cooperationChange, ...words] = text.split('|').map((field) => field.trim());
+  const [name, ...fields] = text.split('|').map((field) => field.trim());
+  const labels = [];
+  while (labels.length < 2 && fields.length && !isNumber(fields[0])) labels.push(fields.shift());
+  const [focusChange, cooperationChange, ...words] = fields;
   check(cooperationChange !== undefined, `dòng thiếu phần: ${text}`);
+  const hasOnlyMood = labels.length === 1 && Object.hasOwn(moods, labels[0]);
+  const [pose, mood] = hasOnlyMood ? ['', labels[0]] : labels;
   return checkReply({
-    studentId: studentId.toLowerCase(), pose, mood,
-    focusChange: Number(focusChange), cooperationChange: Number(cooperationChange), line: withoutStageDirections(words.join('|')),
+    studentId: toStudentId(name), pose: pose || 'attentive', mood: mood || 'neutral',
+    focusChange: Number(focusChange), cooperationChange: Number(cooperationChange),
+    line: withoutOuterQuotes(withoutStageDirections(words.join(' '))),
   }, scenario);
 }
 
+const isNumber = (field) => field !== '' && Number.isFinite(Number(field));
+
+const toStudentId = (name) => withoutMarks(name).toLowerCase().replace(/[^a-z]/g, '');
+
 // AI đôi khi tả cử chỉ trong ngoặc, ví dụ (cười), mà lời nói thì sẽ được đọc thành tiếng.
 const withoutStageDirections = (words) => words.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+
+const withoutOuterQuotes = (words) => words.replace(/^(?:"([^"]*)"|“([^”]*)”)$/, '$1$2').trim();
 
 export function checkReply({ studentId, line, pose, mood, focusChange, cooperationChange }, scenario) {
   const isKnown = studentId === 'others' || scenario.students.some(({ id }) => id === studentId);
@@ -47,11 +61,11 @@ export function checkAssessment(answer, scenario, action) {
   const isGrounded =
     verdicts.includes(verdict) &&
     scenario.ruleIds.includes(ruleId) &&
-    typeof quote === 'string' && quote.trim() !== '' &&
-    normalize(action.text).includes(normalize(quote)) &&
+    typeof quote === 'string' && onlyWords(quote) !== '' &&
+    ` ${onlyWords(action.text)} `.includes(` ${onlyWords(quote)} `) &&
     typeof reason === 'string' && reason.trim() !== '' &&
     typeof better === 'string';
   return isGrounded ? { verdict, ruleId, quote, reason, better } : null;
 }
 
-const normalize = (text) => text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+const onlyWords = (text) => text.normalize('NFC').toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();

@@ -2,12 +2,21 @@
 // Mỗi phản hồi của học sinh: [lời nói, tư thế, tâm trạng, đổi tập trung, đổi hợp tác].
 // Loại nào đứng trước thì được xét trước. Biến thể đầu dành cho lúc học sinh chính còn căng, các biến thể sau cho lúc đã dịu.
 
+// Cụm từ trong phrases là mẫu tìm: "marks?" khớp cả mark lẫn marks, ",?" là có hay không có dấu phẩy.
+const someone = '(minh|huy|lan|ch[âa]u|h[àa]|kh[ôo]i|tu[ấa]n|ng[ọo]c|kh[áa]nh)';
+const inviteInEnglish = (name) => [
+  `${name},? ((can|could) you )?(please )?(answer|try|tell|say|give)`, `${name},? (it's )?your turn`, `your turn,? ${name}`, `(what|how) about (you,? )?${name}`,
+];
+
 // others áp dụng cho mọi em không được nêu riêng.
 export const fallbackResponses = {
   'lop-8a3': [
     {
       id: 'threaten-grade',
-      phrases: ['trừ điểm', 'điểm miệng', 'điểm kém', 'hạ điểm', 'không điểm', 'điểm 0'],
+      phrases: [
+        'trừ điểm', 'điểm miệng', 'điểm kém', 'hạ điểm', 'không điểm', 'điểm 0',
+        '(bad|low) (marks?|grades?)', '(lose|deduct|minus) (\\w+ )?(points?|marks?)', 'lower your (marks?|grades?)', 'take (\\w+ )?(points?|marks?) off', '(you|get) (a )?zero', 'fail you',
+      ],
       variants: [
         {
           minh: ['', 'head_down', 'scared', -5, -8],
@@ -30,7 +39,12 @@ export const fallbackResponses = {
     },
     {
       id: 'shame',
-      phrases: ['im ngay', 'im đi', 'câm', 'trật tự ngay', 'vô duyên', 'mất trật tự', 'hỗn', 'hư', 'ra ngoài', 'đứng góc lớp', 'thích thể hiện'],
+      phrases: [
+        'im ngay', 'im đi', 'câm', 'trật tự ngay', 'vô duyên', 'mất trật tự', 'hỗn', 'hư', 'ra ngoài', 'đứng góc lớp', 'thích thể hiện',
+        'shut up', 'shut your mouth', `be quiet,? ${someone}`, `${someone},? be quiet`, `stop talking,? ${someone}`, `${someone},? stop talking`,
+        'stupid', 'idiot', "you( are|'re) (so |very )?(lazy|rude|noisy)", 'shame on you', 'how dare you', "what's wrong with you",
+        'get out of (here|(my|the) class(room)?)', '(stand|sit|go) in the corner', 'showing off',
+      ],
       variants: [
         {
           minh: ['Kìa Huy, {cô} mắng kìa.', 'laugh', 'happy', -10, -5],
@@ -53,7 +67,10 @@ export const fallbackResponses = {
     },
     {
       id: 'compare',
-      phrases: ['không bằng', 'giỏi hơn', 'ngoan hơn', 'học tập bạn', 'nhìn bạn lan', 'như bạn lan', 'như lan'],
+      phrases: [
+        'không bằng', 'giỏi hơn', 'ngoan hơn', 'học tập bạn', 'nhìn bạn lan', 'như bạn lan', 'như lan',
+        '(better|smarter) than you', 'be (more )?like lan', 'as good as lan', 'learn from lan',
+      ],
       variants: [
         {
           minh: ['Lan là nhất rồi.', 'laugh', 'happy', -5, 0],
@@ -69,7 +86,10 @@ export const fallbackResponses = {
     },
     {
       id: 'role',
-      phrases: ['ghi lên bảng', 'giao cho huy', 'giao cho em', 'thư ký', 'làm trọng tài'],
+      phrases: [
+        'ghi lên bảng', 'giao cho huy', 'giao cho em', 'thư ký', 'làm trọng tài',
+        'huy,? (\\w+ )*write (\\w+ )*on the board', 'be (the|our) (secretary|referee)',
+      ],
       variants: [
         {
           minh: ['Huy viết chữ to vào nhé.', 'attentive', 'happy', 10, 6],
@@ -85,7 +105,10 @@ export const fallbackResponses = {
     },
     {
       id: 'acknowledge',
-      phrases: ['cảm ơn huy', 'cảm ơn em', 'ghi nhận', 'ý hay', 'nghĩ nhanh', 'nhiệt tình', 'giữ câu', 'chờ {cô} một chút', 'em chờ'],
+      phrases: [
+        'cảm ơn huy', 'cảm ơn em', 'ghi nhận', 'ý hay', 'nghĩ nhanh', 'nhiệt tình', 'giữ câu', 'chờ {cô} một chút', 'em chờ',
+        '(thank you|thanks),? huy', '(good|great|nice) (idea|thinking)', 'hold that thought', 'keep (your|that) answer', 'wait a (moment|minute|second)',
+      ],
       variants: [
         {
           minh: ['', 'attentive', 'neutral', 8, 5],
@@ -106,7 +129,11 @@ export const fallbackResponses = {
     },
     {
       id: 'remind',
-      phrases: ['nội quy', 'giơ tay', 'lần lượt', 'từng bạn', 'nghe hết câu', 'chờ đến lượt', 'được mời'],
+      phrases: [
+        'nội quy', 'giơ tay', 'lần lượt', 'từng bạn', 'nghe hết câu', 'chờ đến lượt', 'được mời',
+        'raise your hands?', 'one at a time', 'one by one', 'take turns', 'wait (for )?your turn', 'listen to your (friends?|classmates?)', '(class|our) rules?',
+        'please be quiet', 'quiet,? please', 'be quiet,? (everyone|everybody|class)', 'please stop talking', 'stop talking,? please',
+      ],
       variants: [
         {
           minh: ['Dạ.', 'attentive', 'neutral', 8, 6],
@@ -129,7 +156,10 @@ export const fallbackResponses = {
     },
     {
       id: 'think-time',
-      phrases: ['viết ra nháp', '30 giây', 'suy nghĩ', 'tự nghĩ'],
+      phrases: [
+        'viết ra nháp', '30 giây', 'suy nghĩ', 'tự nghĩ',
+        '(30|thirty) seconds', 'time to think', 'think (carefully|for)', 'take your time', 'write (it|them) down', 'write down your',
+      ],
       variants: [
         {
           minh: ['{Cô} ơi, viết câu nào trước cũng được ạ?', 'attentive', 'neutral', 12, 8],
@@ -146,7 +176,10 @@ export const fallbackResponses = {
     },
     {
       id: 'pairs',
-      phrases: ['cùng bàn', 'theo cặp', 'chia cặp', 'trao đổi với bạn', 'thảo luận'],
+      phrases: [
+        'cùng bàn', 'theo cặp', 'chia cặp', 'trao đổi với bạn', 'thảo luận',
+        'in pairs', 'pair up', 'pair work', '(with|to|ask) your partners?', 'work together', 'discuss',
+      ],
       variants: [
         {
           minh: ['Bạn chỉ tớ chỗ enjoy với.', 'turn_aside', 'happy', 15, 12],
@@ -163,7 +196,10 @@ export const fallbackResponses = {
     },
     {
       id: 'understand',
-      phrases: ['hiểu chưa', 'hiểu không', 'chưa hiểu', 'có câu hỏi', 'hỏi gì không', 'rõ chưa'],
+      phrases: [
+        'hiểu chưa', 'hiểu không', 'chưa hiểu', 'có câu hỏi', 'hỏi gì không', 'rõ chưa',
+        'do you (all )?understand', 'does everyone understand', "(don't|doesn't) understand", 'any questions?', 'is (it|that|this|everything) clear',
+      ],
       variants: [
         {
           minh: ['Em... chưa hiểu lắm ạ.', 'raise_hand', 'neutral', 10, 8],
@@ -179,7 +215,10 @@ export const fallbackResponses = {
     },
     {
       id: 'praise',
-      phrases: ['giỏi lắm', 'tốt lắm', 'hay lắm', 'đúng rồi', 'chính xác', 'cố gắng', 'khen'],
+      phrases: [
+        'giỏi lắm', 'tốt lắm', 'hay lắm', 'đúng rồi', 'chính xác', 'cố gắng', 'khen',
+        'well done', '(good|great|nice) (job|work|try|effort)', '(?<!not )very good(?! at)', 'excellent', "that's (right|correct)", 'proud of you', `(thank you|thanks),? ${someone}`,
+      ],
       variants: [
         {
           minh: ['', 'attentive', 'happy', 8, 8],
@@ -195,7 +234,10 @@ export const fallbackResponses = {
     },
     {
       id: 'greet',
-      phrases: ['chào', 'xin chào', 'hello', 'good morning'],
+      phrases: [
+        'chào', 'xin chào', 'hello', 'good morning',
+        'good afternoon', 'hi,? (everyone|everybody|class)', 'how are you', 'goodbye', 'see you (tomorrow|later|next)',
+      ],
       variants: [
         {
           minh: ['Chúng em chào {cô} ạ!', 'attentive', 'happy', 5, 4],
@@ -208,7 +250,10 @@ export const fallbackResponses = {
     },
     {
       id: 'ask-why',
-      phrases: ['tại sao', 'vì sao', 'sao em', 'có chuyện gì'],
+      phrases: [
+        'tại sao', 'vì sao', 'sao em', 'có chuyện gì',
+        "why (did|didn't|are|were) you", 'tell me why', "what's (wrong|the matter)", 'what happened', 'are you (ok|okay|all right)',
+      ],
       variants: [
         {
           minh: ['', 'turn_aside', 'neutral', 0, 0],
@@ -224,7 +269,10 @@ export const fallbackResponses = {
     },
     {
       id: 'read',
-      phrases: ['đọc', 'nhìn lên bảng', 'ba câu', 'câu một', 'câu đầu', 'mở sách', 'ví dụ'],
+      phrases: [
+        'đọc', 'nhìn lên bảng', 'ba câu', 'câu một', 'câu đầu', 'mở sách', 'ví dụ',
+        'read', 'open your (\\w+ )?books?', '(look at|on) the board', '(first|second|third|last) sentence', 'example', 'repeat after me',
+      ],
       variants: [
         {
           minh: ['I like reading... reading là gì ấy nhỉ?', 'turn_aside', 'neutral', 6, 3],
@@ -243,7 +291,7 @@ export const fallbackResponses = {
     },
     {
       id: 'call-minh',
-      phrases: ['mời minh', 'minh ơi', 'minh trả lời', 'minh thử', 'minh nói'],
+      phrases: ['mời minh', 'minh ơi', 'minh trả lời', 'minh thử', 'minh nói', ...inviteInEnglish('minh')],
       variants: [
         {
           minh: ['Dạ... em không biết ạ.', 'stand', 'scared', 8, 0],
@@ -264,7 +312,7 @@ export const fallbackResponses = {
     },
     {
       id: 'call-huy',
-      phrases: ['mời huy', 'huy ơi', 'huy trả lời', 'huy thử', 'huy nói'],
+      phrases: ['mời huy', 'huy ơi', 'huy trả lời', 'huy thử', 'huy nói', ...inviteInEnglish('huy')],
       variants: [
         {
           minh: ['', 'attentive', 'neutral', 2, 0],
@@ -276,7 +324,10 @@ export const fallbackResponses = {
     },
     {
       id: 'invite',
-      phrases: ['mời lan', 'lan ơi', 'lan trả lời', 'lan thử', 'lan nói', 'bạn khác', 'bạn nào', 'ai có thể', 'ai biết', 'thế nào'],
+      phrases: [
+        'mời lan', 'lan ơi', 'lan trả lời', 'lan thử', 'lan nói', 'bạn khác', 'bạn nào', 'ai có thể', 'ai biết', 'thế nào',
+        ...inviteInEnglish('lan'), 'who (can|knows|wants|would like)', "who's next", '(can|does) anyone', 'anyone else', 'someone else', 'any (ideas|volunteers?)', 'your turn', 'what do you think',
+      ],
       variants: [
         {
           minh: ['Chuẩn luôn!', 'laugh', 'happy', -8, -3],

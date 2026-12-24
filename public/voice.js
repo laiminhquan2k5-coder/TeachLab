@@ -1,5 +1,6 @@
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 const harmlessErrors = ['no-speech', 'aborted'];
+const SHORTEST_SPEECH_MS = 300;
 let clips = {};
 let audioContext;
 let playing;
@@ -35,7 +36,7 @@ export function listen({ onReady, onWords }) {
   return { stop: () => recognition.stop(), heard };
 }
 
-// Dùng khi trình duyệt không tự chép được lời: heard cho ra đoạn ghi âm để máy chủ chép.
+// heard cho ra đoạn ghi âm để máy chủ chép, hoặc undefined nếu vừa bấm đã thả.
 export function record({ onReady }) {
   const opened = openRecorder(onReady);
   return {
@@ -51,11 +52,13 @@ async function openRecorder(onReady) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const recorder = new MediaRecorder(stream);
   const chunks = [];
+  const startedAt = performance.now();
   const recorded = new Promise((resolve) => {
     recorder.addEventListener('dataavailable', ({ data }) => chunks.push(data));
     recorder.addEventListener('stop', () => {
       for (const track of stream.getTracks()) track.stop();
-      resolve(new Blob(chunks, { type: recorder.mimeType }));
+      const isTooShort = performance.now() - startedAt < SHORTEST_SPEECH_MS;
+      resolve(isTooShort ? undefined : new Blob(chunks, { type: recorder.mimeType }));
     });
   });
   recorder.start();

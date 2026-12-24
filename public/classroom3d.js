@@ -37,6 +37,7 @@ export async function createClassroom(container, { mouthLevel }) {
   let pixelRatio = Math.min(devicePixelRatio, 2);
   let frameCount = 0;
   let measuredSeconds = 0;
+  let coveredTop = 0;
   const isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clock = new THREE.Timer();
 
@@ -45,11 +46,18 @@ export async function createClassroom(container, { mouthLevel }) {
     if (clientWidth === 0 || clientHeight === 0) return;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(clientWidth, clientHeight, false);
-    camera.aspect = clientWidth / clientHeight;
+    const { paddingTop, paddingRight, paddingBottom } = getComputedStyle(container);
+    coveredTop = parseFloat(paddingTop);
+    const freeWidth = clientWidth - parseFloat(paddingRight);
+    const freeHeight = clientHeight - coveredTop - parseFloat(paddingBottom);
+    camera.aspect = freeWidth / freeHeight;
+    camera.setViewOffset(freeWidth, freeHeight, 0, -coveredTop, clientWidth, clientHeight);
     const halfWidthAngle = Math.atan(NARROWEST_VIEW_METERS / 2 / CAMERA_POSITION.z);
     const neededFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(halfWidthAngle) / camera.aspect));
     camera.fov = Math.min(84, Math.max(34, neededFov));
     camera.updateProjectionMatrix();
+    // Đổi cỡ làm khung hình bị xoá trắng, nên vẽ lại ngay.
+    renderer.render(scene, camera);
   }
   new ResizeObserver(resize).observe(container);
   resize();
@@ -69,7 +77,7 @@ export async function createClassroom(container, { mouthLevel }) {
 
   function toScreen(point) {
     const { x, y } = point.project(camera);
-    return { x: ((x + 1) / 2) * container.clientWidth, y: ((1 - y) / 2) * container.clientHeight };
+    return { x: ((x + 1) / 2) * container.clientWidth, y: ((1 - y) / 2) * container.clientHeight - coveredTop };
   }
 
   const frameListeners = [];

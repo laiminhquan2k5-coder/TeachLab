@@ -17,7 +17,7 @@ const frameworkLabels = {
 export function renderReview(session, selfRating, onPractise) {
   const { scenario, turns, address } = session;
   return [
-    element('p', { className: 'summary' }, `${countVerdicts(turns)} Bạn tự chấm: ${selfRatingLabels[selfRating].toLowerCase()}.`),
+    element('p', { className: 'summary' }, `${describeVerdicts(countVerdicts(turns))} Bạn tự chấm: ${selfRatingLabels[selfRating].toLowerCase()}.`),
     element('h2', {}, 'Từng việc bạn đã làm'),
     element('ol', { className: 'moments' }, ...turns.map((turn, index) => renderMoment(session, turn, index, onPractise))),
     element('h2', {}, scenario.sampleTitle),
@@ -28,12 +28,14 @@ export function renderReview(session, selfRating, onPractise) {
   ];
 }
 
-function countVerdicts(turns) {
-  const counts = Object.entries(verdictLabels)
-    .map(([verdict, label]) => [turns.filter(({ assessment }) => assessment?.verdict === verdict).length, label.toLowerCase()])
-    .filter(([count]) => count > 0)
-    .map(([count, label]) => `${count} việc ${label}`);
-  return counts.length > 0 ? `Bạn có ${counts.join(', ')}.` : 'Buổi này chưa có gì cần nhận xét.';
+export const countVerdicts = (turns) => Object.fromEntries(Object.keys(verdictLabels).map((verdict) =>
+  [verdict, turns.filter(({ assessment }) => assessment?.verdict === verdict).length]));
+
+export function describeVerdicts(counts) {
+  const parts = Object.entries(verdictLabels)
+    .filter(([verdict]) => counts[verdict] > 0)
+    .map(([verdict, label]) => `${counts[verdict]} việc ${label.toLowerCase()}`);
+  return parts.length > 0 ? `Có ${parts.join(', ')}.` : 'Chưa có gì cần nhận xét.';
 }
 
 function renderFrameworks(session) {

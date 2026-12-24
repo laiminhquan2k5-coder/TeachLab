@@ -6,6 +6,10 @@ export async function callApi(path, body) {
   return (await post(path, body)).json();
 }
 
+export async function makeVoice(request) {
+  return URL.createObjectURL(await (await post('/api/voice', request)).blob());
+}
+
 export async function* streamReplies(request) {
   const { body } = await post('/api/turn', request);
   for await (const line of readLines(body)) yield JSON.parse(line);

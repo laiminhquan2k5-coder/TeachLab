@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scenarios } from '../public/content/scenarios.js';
+import { openLesson, scenarios } from '../public/content/scenarios.js';
 import { offlineReply } from '../public/offline.js';
 import { addReply, createSession, formatClock, frameworkResults, rewindTo, startTurn } from '../public/session.js';
 
-const eightGrade = scenarios['lop-8a3'];
+const eightGrade = openLesson({ scenarioId: 'lop-8a3', activityId: 'kien-thuc-moi' });
 
 function play(lines, { address = 'cô', scenario = eightGrade } = {}) {
   const session = createSession(scenario, { mode: 'practice', address });

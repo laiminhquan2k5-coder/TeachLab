@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { activities, groups } from '../public/content/activities.js';
 import { fallbackResponses, noticedReply, personalReplies } from '../public/content/fallback.js';
 import { rules } from '../public/content/rules.js';
-import { scenarios } from '../public/content/scenarios.js';
+import { openLesson, scenarios } from '../public/content/scenarios.js';
 import { fillAddress, offlineReply } from '../public/offline.js';
 import { createSession } from '../public/session.js';
 import { checkAssessment, checkReply, parseReplyLine } from '../src/validate.js';
 
-const eightGrade = scenarios['lop-8a3'];
+const eightGrade = openLesson({ scenarioId: 'lop-8a3', activityId: 'kien-thuc-moi' });
 const action = { kind: 'speech', text: 'Huy, im ngay! Nói leo lần nữa cô trừ điểm miệng.' };
 const grounded = {
   verdict: 'unfit', ruleId: 'TT22-4-2', quote: 'cô trừ điểm miệng', reason: 'Điểm không dùng để răn đe.', better: 'Nhắc nội quy.',
@@ -71,7 +72,7 @@ test('mọi nút hành động đều có phản hồi và nhận xét có căn 
 });
 
 test('mọi câu trong giải pháp mẫu đều được nhận xét là phù hợp', () => {
-  for (const scenario of Object.values(scenarios)) {
+  for (const scenario of [eightGrade, scenarios['lop-12a5']]) {
     const session = createSession(scenario, { mode: 'practice', address: 'cô' });
     for (const { say } of scenario.sampleSolution) {
       const { assessment } = offlineReply(session, { kind: 'speech', text: fillAddress(say, 'cô') });
@@ -95,4 +96,21 @@ test('mọi câu có sẵn đều có file giọng nói', () => {
     .filter((key) => !clips[key] || !existsSync(`public/audio/${clips[key]}`));
   assert.ok(spoken.length > 100);
   assert.deepEqual(missing, []);
+});
+
+test('đủ hai nhóm, mỗi nhóm bốn hoạt động, hoạt động nào cũng đủ nội dung', () => {
+  for (const { id } of groups) assert.equal(activities.filter(({ group }) => group === id).length, 4);
+  for (const { id } of activities) {
+    const lesson = openLesson({ scenarioId: 'lop-8a3', activityId: id });
+    for (const field of ['context', 'mission', 'firstLine', 'sampleTitle']) assert.ok(lesson[field], `${id}: ${field}`);
+    assert.deepEqual([lesson.hints.length, lesson.sampleSolution.length], [2, 3], id);
+    assert.equal(lesson.students.length, 9);
+  }
+});
+
+test('mỗi em trong một lớp có chất giọng khác nhau', () => {
+  for (const { students } of Object.values(scenarios)) {
+    const voices = students.map(({ voice }) => `${voice.style} ${voice.pitch}`);
+    assert.equal(new Set(voices).size, students.length);
+  }
 });

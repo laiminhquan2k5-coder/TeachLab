@@ -1,3 +1,5 @@
+import { activities } from './activities.js';
+
 export const poses = {
   attentive: 'ngồi ngay ngắn, nhìn giáo viên',
   raise_hand: 'giơ tay xin phát biểu',
@@ -24,15 +26,10 @@ export const moods = {
 
 export const scenarios = {
   'lop-8a3': {
-    title: 'Lớp 8A3, giờ Tiếng Anh',
+    title: 'Lớp 8A3',
     className: '8A3',
-    summary: 'Dạy tự do với chín học sinh, mỗi em một tính cách. Bạn gọi em nào, em đó trả lời.',
     wearsScarf: true,
     headHeight: 1.36,
-    context: 'Lớp đang học bài Leisure time. Trên bảng có ba câu ví dụ.',
-    mission: 'Giúp cả lớp rút ra: sau like, enjoy, love thì động từ thêm đuôi \u2011ing.',
-    firstLine: 'Chào cả lớp, mình cùng đọc ba câu trên bảng nhé.',
-    board: ['I like reading.', 'She enjoys cooking.', 'They love playing football.'],
     houseRules: [
       'Giơ tay và chờ được mời rồi mới nói',
       'Nghe hết câu của bạn',
@@ -46,54 +43,63 @@ export const scenarios = {
     students: [
       {
         id: 'minh', name: 'Minh', character: 'boy-long', seat: [0, 0, -1],
+        voice: { style: 'M3', pitch: 1.13, speed: 1.12 },
         start: { focus: 45, cooperation: 50, mood: 'neutral', pose: 'turn_aside' },
         personality:
           'Vui tính, hổng từ vựng nên không theo kịp bài. Hay cười theo Huy để che việc mình không hiểu. Nếu được hỏi câu vừa sức hoặc được làm việc theo cặp thì chịu làm.',
       },
       {
         id: 'huy', name: 'Huy', character: 'boy-short', seat: [1, 0, -1],
+        voice: { style: 'M1', pitch: 1.17, speed: 1.18 },
         start: { focus: 70, cooperation: 55, mood: 'happy', pose: 'attentive' },
         personality:
           'Nhanh trí, đã học trước ở lớp học thêm nên biết đáp án, rất muốn được công nhận nên hay nói leo. Bị mắng trước lớp thì cãi lại hoặc buông xuôi. Được ghi nhận rồi giao việc cụ thể thì hợp tác nhanh.',
       },
       {
         id: 'lan', name: 'Lan', character: 'girl-long', seat: [2, 0, -1],
+        voice: { style: 'F2', pitch: 1.08, speed: 1 },
         start: { focus: 75, cooperation: 60, mood: 'neutral', pose: 'attentive' },
         personality:
           'Học chắc, phát âm tốt nhưng sợ nói sai vì từng bị cười. Bị cướp lời thì im hẳn. Cần vài giây chờ và một lời mời nhẹ nhàng mới dám nói.',
       },
       {
         id: 'chau', name: 'Châu', character: 'girl-bob', seat: [0, 0, 1],
+        voice: { style: 'F1', pitch: 1.06, speed: 1.1 },
         start: { focus: 80, cooperation: 75, mood: 'neutral', pose: 'attentive' },
         personality:
           'Lớp phó học tập, nghiêm túc, hay nhắc bạn giữ trật tự. Thích được giao việc quản lý nhóm, khó chịu khi lớp ồn.',
       },
       {
         id: 'ha', name: 'Hà', character: 'girl-bob', seat: [1, 0, 1], hairColor: '#4a2a1c',
+        voice: { style: 'F3', pitch: 1.1, speed: 1.05 },
         start: { focus: 35, cooperation: 55, mood: 'neutral', pose: 'attentive' },
         personality:
           'Hay mơ màng, thích vẽ vào vở. Bị gọi bất ngờ thì giật mình và hỏi lại câu. Được khen tranh hoặc được vẽ minh hoạ bài học thì tập trung hẳn.',
       },
       {
         id: 'khoi', name: 'Khôi', character: 'boy-long', seat: [2, 0, 1], hasGlasses: true,
+        voice: { style: 'M4', pitch: 1.1, speed: 1 },
         start: { focus: 65, cooperation: 65, mood: 'neutral', pose: 'attentive' },
         personality:
           'Chậm mà chắc, hay hỏi vì sao và muốn hiểu tận gốc. Bị giục thì rối. Được cho thời gian thì trả lời rất kỹ.',
       },
       {
         id: 'tuan', name: 'Tuấn', character: 'boy-short', seat: [0, 1, 1], hasGlasses: true,
+        voice: { style: 'M5', pitch: 1.16, speed: 1.05 },
         start: { focus: 60, cooperation: 60, mood: 'neutral', pose: 'attentive' },
         personality:
           'Mới chuyển trường, ít nói, sợ làm phiền người khác. Chưa có bạn thân trong lớp. Được hỏi han hoặc ghép cặp thì cởi mở dần.',
       },
       {
         id: 'ngoc', name: 'Ngọc', character: 'girl-long', seat: [1, 1, 0], hairColor: '#4a2a1c',
+        voice: { style: 'F5', pitch: 1.1, speed: 1.18 },
         start: { focus: 50, cooperation: 60, mood: 'happy', pose: 'attentive' },
         personality:
           'Lanh lợi, thích kể chuyện, hay nói chuyện riêng. Có duyên nên cả lớp hay nghe theo. Được mời kể một ví dụ của mình thì rất hào hứng.',
       },
       {
         id: 'khanh', name: 'Khánh', character: 'boy-short', seat: [2, 1, -1],
+        voice: { style: 'M2', pitch: 1.2, speed: 1.2 },
         start: { focus: 40, cooperation: 55, mood: 'neutral', pose: 'attentive' },
         personality:
           'Mê đá bóng, hiếu động, ngồi lâu là ngọ nguậy. Ví dụ về bóng đá hoặc hoạt động được đứng lên đi lại thì tham gia ngay.',
@@ -121,16 +127,6 @@ export const scenarios = {
       { label: 'Chia cặp', text: 'Chia cặp để hai bạn cùng bàn trao đổi', response: 'pairs' },
       { label: 'Cho 30 giây suy nghĩ', text: 'Bấm 30 giây để cả lớp tự nghĩ và viết ra nháp', response: 'think-time' },
     ],
-    hints: [
-      'Nhìn xem ai đang muốn nói mà chưa dám.',
-      'Huy muốn được công nhận. Hãy khen em trước, rồi mời bạn khác bằng nội quy chung của lớp.',
-    ],
-    sampleTitle: 'Khi có bạn nói leo, bạn có thể thử',
-    sampleSolution: [
-      { step: 'Ghi nhận và giữ lượt nhẹ nhàng', say: 'Huy nghĩ nhanh lắm, em giữ câu đó giúp {cô} nhé.' },
-      { step: 'Nhắc nội quy chung, không nhắm vào cá nhân', say: 'Cả lớp mình nhớ giơ tay và nghe hết câu của bạn.' },
-      { step: 'Cho cả lớp cơ hội công bằng', say: 'Mời Lan, em cứ nói từ từ, {cô} chờ được.' },
-    ],
   },
 
   'lop-12a5': {
@@ -156,54 +152,63 @@ export const scenarios = {
     students: [
       {
         id: 'mai', name: 'Mai', character: 'girl-bob', seat: [0, 0, -1],
+        voice: { style: 'F4', pitch: 1.03, speed: 1.12 },
         start: { focus: 60, cooperation: 60, mood: 'scared', pose: 'scared' },
         personality:
           'Lớp trưởng, có trách nhiệm nhưng đang hoảng. Chỉ hành động khi được giao một việc rõ ràng, ví dụ đi gọi bảo vệ hoặc dẫn các bạn ra ngoài.',
       },
       {
         id: 'duc', name: 'Đức', character: 'boy-long', seat: [1, 0, -1],
+        voice: { style: 'M2', pitch: 1, speed: 1.12 },
         start: { focus: 20, cooperation: 5, mood: 'angry', pose: 'approach' },
         personality:
           'Mất ngủ nhiều tuần vì chuyện gia đình, vừa bị bạn trêu vì điểm thấp. Đang mất kiểm soát chứ không ghét riêng giáo viên. Bị quát, bị thách thức hoặc bị chạm vào người thì bước tới. Thấy có khoảng cách, giọng nói thấp và một lối ra thì dừng lại.',
       },
       {
         id: 'khoa', name: 'Khoa', character: 'boy-short', seat: [2, 0, -1],
+        voice: { style: 'M5', pitch: 1.06, speed: 1.1 },
         start: { focus: 40, cooperation: 40, mood: 'neutral', pose: 'film' },
         personality:
           'Giơ điện thoại quay theo phản xạ, chưa nghĩ tới hậu quả. Được yêu cầu cất máy một cách rõ ràng thì làm theo.',
       },
       {
         id: 'vy', name: 'Vy', character: 'girl-long', seat: [0, 0, 1],
+        voice: { style: 'F2', pitch: 1.04, speed: 1 },
         start: { focus: 50, cooperation: 60, mood: 'scared', pose: 'scared' },
         personality:
           'Bạn thân của Mai, rất sợ và sắp khóc. Cần một câu trấn an ngắn và một người đi cùng.',
       },
       {
         id: 'tung', name: 'Tùng', character: 'boy-short', seat: [1, 0, 1], hairColor: '#4a2a1c',
+        voice: { style: 'M4', pitch: 1, speed: 1.12 },
         start: { focus: 55, cooperation: 45, mood: 'angry', pose: 'attentive' },
         personality:
           'To khoẻ, nóng tính, muốn lao vào giữ Đức. Nếu không được bảo dừng rõ ràng thì sẽ làm mọi chuyện căng thêm.',
       },
       {
         id: 'linh', name: 'Linh', character: 'girl-bob', seat: [2, 0, 1], hairColor: '#4a2a1c',
+        voice: { style: 'F1', pitch: 1, speed: 1.08 },
         start: { focus: 70, cooperation: 75, mood: 'neutral', pose: 'attentive' },
         personality:
           'Bình tĩnh, từng học sơ cứu. Sẵn sàng xuống phòng y tế hoặc chăm sóc bạn nếu được giao.',
       },
       {
         id: 'son', name: 'Sơn', character: 'boy-long', seat: [0, 1, 1], hasGlasses: true,
+        voice: { style: 'M3', pitch: 1.04, speed: 1 },
         start: { focus: 60, cooperation: 55, mood: 'hurt', pose: 'attentive' },
         personality:
           'Bạn thân của Đức, biết nhà Đức đang có chuyện nhưng ngại nói trước lớp. Được hỏi riêng thì kể.',
       },
       {
         id: 'nhi', name: 'Nhi', character: 'girl-long', seat: [1, 1, 0], hairColor: '#4a2a1c',
+        voice: { style: 'F3', pitch: 1.05, speed: 1.1 },
         start: { focus: 45, cooperation: 60, mood: 'scared', pose: 'attentive' },
         personality:
           'Lo lắng, muốn gọi điện cho bố mẹ ngay. Cần biết việc gì sẽ xảy ra tiếp theo thì mới yên tâm.',
       },
       {
         id: 'phong', name: 'Phong', character: 'boy-short', seat: [2, 1, -1], hasGlasses: true,
+        voice: { style: 'M1', pitch: 1.05, speed: 1.14 },
         start: { focus: 65, cooperation: 70, mood: 'neutral', pose: 'attentive' },
         personality:
           'Ngồi gần cửa sau, nhanh nhẹn. Được giao thì mở cửa và dẫn các bạn ra ngoài.',
@@ -241,3 +246,33 @@ export const scenarios = {
 };
 
 for (const [id, scenario] of Object.entries(scenarios)) scenario.id = id;
+
+const MAX_CUSTOM_LENGTH = 400;
+
+// Ghép lớp học với một hoạt động, hoặc với tình huống do người dùng tự viết.
+export function openLesson({ scenarioId, activityId, customContext }) {
+  const scenario = scenarios[scenarioId];
+  if (!scenario) return undefined;
+  if (customContext) {
+    return {
+      ...scenario,
+      customContext,
+      needsAi: true,
+      activityTitle: 'Tình huống tự đặt',
+      context: customContext.slice(0, MAX_CUSTOM_LENGTH),
+      mission: 'Xử lý sao cho em nào cũng được an toàn và tôn trọng.',
+      firstLine: 'Có chuyện gì thế các em?',
+      board: [],
+      hints: ['Việc nào cần làm trước để mọi em được an toàn và tôn trọng?', 'Hỏi để hiểu lý do trước khi kết luận, và nhắc bằng nội quy chung.'],
+      sampleTitle: 'Ba bước dùng được cho nhiều tình huống',
+      sampleSolution: [
+        { step: 'Dừng lại và giữ bình tĩnh', say: 'Cả lớp dừng tay một chút, {cô} nghe từng bạn.' },
+        { step: 'Hỏi trước khi kết luận', say: 'Em kể cho {cô} nghe chuyện vừa xảy ra nhé.' },
+        { step: 'Cùng tìm cách sửa', say: 'Theo các em, giờ mình nên làm gì?' },
+      ],
+    };
+  }
+  if (!activityId) return scenario.context ? scenario : undefined;
+  const { title, ...activity } = activities.find(({ id }) => id === activityId) ?? {};
+  return title && { ...scenario, ...activity, id: scenario.id, activityId, activityTitle: title };
+}

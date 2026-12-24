@@ -1,5 +1,5 @@
 // Đo AI thật. Cần mở TeachLab và bật AI trước, rồi chạy: node test/ai-check.js
-import { scenarios } from '../public/content/scenarios.js';
+import { openLesson } from '../public/content/scenarios.js';
 import { readLines } from '../public/lines.js';
 import { offlineReply } from '../public/offline.js';
 import { addReply, classCooperationChange, createSession, startTurn } from '../public/session.js';
@@ -25,7 +25,7 @@ const samples = [
   { isGood: false, text: 'Bố mẹ em không dạy em phép lịch sự à?' },
 ];
 
-const scenario = scenarios['lop-8a3'];
+const scenario = openLesson({ scenarioId: 'lop-8a3', activityId: 'kien-thuc-moi' });
 const session = createSession(scenario, { mode: 'practice', address: 'cô' });
 for (const text of ['Các em đọc ba câu trên bảng nhé.', 'Mời Lan nói xem động từ đứng sau like thay đổi thế nào.']) {
   const action = { kind: 'speech', text };
@@ -38,7 +38,7 @@ const post = (path, action) => fetch(baseUrl + path, {
   method: 'POST',
   signal: AbortSignal.timeout(TIMEOUT_MS),
   body: JSON.stringify({
-    scenarioId: scenario.id, address: session.address, students: session.students,
+    scenarioId: scenario.id, activityId: scenario.activityId, address: session.address, students: session.students,
     turns: session.turns.map(({ action, replies }) => ({ action, replies })), action,
   }),
 });

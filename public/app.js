@@ -1,14 +1,17 @@
-import { callApi, streamReplies } from './api.js';
+import { callApi, makeVoice, streamReplies } from './api.js';
 import { createClassroom } from './classroom3d.js';
 import { frameworks, rules } from './content/rules.js';
-import { scenarios } from './content/scenarios.js';
+import { activities, groups } from './content/activities.js';
+import { openLesson } from './content/scenarios.js';
 import { element } from './dom.js';
+import { clearHistory, readHistory, saveToHistory } from './history.js';
 import { offlineReply } from './offline.js';
-import { renderReview, selfRatingLabels, verdictLabels } from './review.js';
+import { countVerdicts, describeVerdicts, renderReview, selfRatingLabels, verdictLabels } from './review.js';
 import { addReply, applicableFrameworks, createSession, formatClock, rewindTo, startTurn } from './session.js';
-import { canListen, canSpeak, connectMicrophone, listen, loadClips, mouthLevel, record, speak, stopSpeaking } from './voice.js';
+import { canListen, canSpeak, connectMicrophone, findClip, listen, loadClips, mouthLevel, record, speak, stopSpeaking } from './voice.js';
 
 const CHALLENGE_SECONDS = 300;
+const CLEARLY_SPOKEN_MS = 1200;
 const byId = (id) => document.getElementById(id);
 const hasMouse = matchMedia('(pointer: fine)').matches;
 
@@ -23,9 +26,10 @@ const talkStates = {
   unsupported: ['Trình duyệt này không nghe được', 'Mở bằng Chrome hoặc Edge, hoặc gõ chữ'],
 };
 
-let scenario = scenarios['lop-8a3'];
+let scenario = openLesson({ scenarioId: 'lop-8a3', activityId: 'kien-thuc-moi' });
 let session;
 let hasAi = false;
+let hasVoiceMaker = false;
 let elapsedSeconds = 0;
 let isPaused = true;
 let isBusy = false;
@@ -68,19 +72,75 @@ function goTo(screen) {
 
 /* Chọn lớp và chuẩn bị */
 
-function renderClasses() {
-  byId('classes').replaceChildren(...Object.values(scenarios).map((item) =>
-    element('button', { type: 'button', className: 'class-button', onclick: () => openPreparation(item) },
-      element('b', {}, item.title), element('span', {}, item.summary))));
+function renderLessons() {
+  const activityButton = ({ id, title, needsAi }, index, { isSequence }) =>
+    lessonButton(`${isSequence ? `${index + 1}. ` : ''}${title}`, { scenarioId: 'lop-8a3', activityId: id }, needsAi);
+  byId('lessons').replaceChildren(
+    ...groups.map((group) => element('section', { className: `group ${group.id}` },
+      element('h2', {}, group.title), element('p', { className: 'small' }, group.note),
+      ...activities.filter((activity) => activity.group === group.id).map((activity, index) => activityButton(activity, index, group)))),
+    element('section', { className: 'group urgent' },
+      element('h2', {}, 'Tình huống khẩn cấp'),
+      lessonButton('Học sinh tấn công giáo viên', { scenarioId: 'lop-12a5' }, false)),
+    element('section', { className: 'group custom' },
+      element('h2', {}, 'Tự đặt tình huống'),
+      element('form', { onsubmit: openCustomLesson },
+        element('textarea', {
+          name: 'customContext', rows: 3, maxLength: 400, required: true, disabled: !hasAi, ariaLabel: 'Tình huống bạn muốn luyện',
+          placeholder: hasAi ? 'Ví dụ: Giờ kiểm tra, Minh chép bài của Lan và bị cả lớp nhìn thấy.' : 'Bật AI để tự đặt tình huống',
+        }),
+        element('button', { type: 'submit', disabled: !hasAi }, 'Luyện tình huống này'))));
 }
+
+function lessonButton(title, lesson, needsAi) {
+  const isLocked = needsAi && !hasAi;
+  return element('button', { type: 'button', className: 'lesson-button', disabled: isLocked, onclick: () => openPreparation(openLesson(lesson)) },
+    element('b', {}, title), isLocked && element('span', {}, 'Cần bật AI'));
+}
+
+function openCustomLesson(event) {
+  event.preventDefault();
+  const customContext = new FormData(event.target).get('customContext').trim();
+  if (customContext) openPreparation(openLesson({ scenarioId: 'lop-8a3', customContext }));
+}
+
+function renderHistory() {
+  const sessions = readHistory();
+  byId('history').hidden = sessions.length === 0;
+  byId('history-list').replaceChildren(...sessions.map(({ startedAt, title, customContext = '', counts }) =>
+    element('li', {}, element('b', {}, title), ` ${formatDate(startedAt)}. ${customContext} ${describeVerdicts(counts)}`)));
+}
+
+const formatDate = (time) => new Date(time).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 
 function showAiStatus(value) {
   hasAi = value;
   byId('ai-status').textContent = hasAi
     ? 'AI đang bật, các em hiểu mọi câu bạn nói.'
     : 'Chưa bật AI. Các em chỉ nhận ra tên mình và những câu thường gặp như chào, mời, khen, nhắc nội quy.';
-  byId('key-setup').hidden = hasAi;
+  byId('key-summary').textContent = hasAi ? 'Đổi khoá AI' : 'Bật AI trên máy này';
+  byId('key-setup').open = false;
+  renderLessons();
 }
+
+const voiceMessages = {
+  missing: 'Chưa tải bộ giọng. Câu do AI nghĩ ra sẽ dùng giọng của trình duyệt, máy không có giọng Việt thì chỉ hiện chữ.',
+  downloading: 'Đang tải bộ giọng. Bạn cứ luyện trong lúc chờ.',
+  opening: 'Đang mở bộ giọng.',
+  ready: 'Bộ giọng đã sẵn sàng, mỗi em nói một giọng riêng.',
+  failed: 'Chưa tải xong bộ giọng. Kiểm tra mạng rồi bấm tải tiếp.',
+};
+
+function showVoiceStatus({ state, percent }) {
+  hasVoiceMaker = state === 'ready';
+  byId('voice-status').textContent = voiceMessages[state];
+  byId('voice-button').hidden = !['missing', 'failed'].includes(state);
+  byId('voice-progress').hidden = state !== 'downloading';
+  byId('voice-progress').value = percent;
+  if (['downloading', 'opening'].includes(state)) setTimeout(refreshVoiceStatus, 1000);
+}
+
+const refreshVoiceStatus = async () => showVoiceStatus((await callApi('/api/status', {})).voice);
 
 async function turnOnAi(event) {
   event.preventDefault();
@@ -96,10 +156,13 @@ async function turnOnAi(event) {
   button.disabled = false;
 }
 
+const lessonTitle = () => scenario.activityTitle ?? scenario.title;
+
 function openPreparation(chosen) {
   scenario = chosen;
   seatStudents();
-  byId('prepare-title').textContent = scenario.title;
+  byId('prepare-title').textContent = lessonTitle();
+  byId('prepare-class').textContent = scenario.activityTitle ? `${scenario.title}, chín học sinh` : `Lớp ${scenario.className}, chín học sinh`;
   byId('prepare-notes').replaceChildren(...[
     scenario.isDraft && element('p', { className: 'draft' }, 'Bản nháp, chờ chuyên gia thẩm định'),
     scenario.warning && element('p', { className: 'warning' }, scenario.warning),
@@ -163,20 +226,44 @@ function placeWithin(width, card, x, y) {
 }
 
 // Các em nói lần lượt. Bạn nói chen vào thì những câu còn đợi bị bỏ.
+// Giọng của em sau được chuẩn bị ngay trong lúc em trước đang nói.
 function queueLine({ studentId, line }) {
   if (!line) return;
-  if (!canSpeak(studentId, line)) showBadge('Máy này chưa có giọng tiếng Việt. Mở bằng Microsoft Edge để nghe các em nói.');
+  const student = scenario.students.find(({ id }) => id === studentId);
   const round = replyRound;
-  speechQueue = speechQueue.then(() => (round === replyRound ? sayLine(studentId, line) : undefined));
+  const isCurrent = () => round === replyRound;
+  const sound = prepareSound(student, line);
+  speechQueue = speechQueue.then(() => (isCurrent() ? sayLine(student, line, sound, isCurrent) : undefined));
 }
 
-async function sayLine(studentId, line) {
-  const { bubble, plate } = studentCards.get(studentId);
+async function prepareSound(student, line) {
+  const clip = findClip(student.id, line);
+  if (clip || !hasVoiceMaker) return clip;
+  return makeVoice({ scenarioId: scenario.id, studentId: student.id, text: line }).catch((error) => { console.warn(error); });
+}
+
+async function sayLine(student, line, sound, isCurrent) {
+  const { bubble, plate } = studentCards.get(student.id);
   bubble.textContent = line;
   byId('students').append(bubble);
+  clearBubblesUnder(bubble);
+  const url = await sound;
+  if (!isCurrent()) return;
+  if (!url && !canSpeak()) showBadge('Câu này chưa có tiếng. Tải bộ giọng ở trang chủ, mục Cài đặt máy này.');
   plate.classList.add('is-speaking');
-  await speak(scenario.students.find(({ id }) => id === studentId), line);
+  await speak(student, line, url);
   plate.classList.remove('is-speaking');
+}
+
+// Lời cũ bị lời mới che mất một phần thì khó đọc hơn là không có.
+function clearBubblesUnder(newest) {
+  placeStudentCards();
+  const cover = newest.getBoundingClientRect();
+  for (const { bubble } of studentCards.values()) {
+    const { left, right, top, bottom } = bubble.getBoundingClientRect();
+    const isCovered = left < cover.right && right > cover.left && top < cover.bottom && bottom > cover.top;
+    if (bubble !== newest && isCovered) bubble.textContent = '';
+  }
 }
 
 function silenceStudents() {
@@ -188,7 +275,7 @@ function silenceStudents() {
 /* Trong lớp */
 
 function startLesson(options) {
-  session = createSession(scenario, options);
+  session = { ...createSession(scenario, options), startedAt: Date.now() };
   elapsedSeconds = 0;
   pendingFeedback = [];
   seatStudents();
@@ -201,7 +288,7 @@ function startLesson(options) {
 function resumeLesson(message) {
   document.body.dataset.mode = session.mode;
   hintLevel = 0;
-  byId('class-title').textContent = scenario.title;
+  byId('class-title').textContent = lessonTitle();
   byId('class-board').replaceChildren(element('p', {}, scenario.mission), ...scenario.board.map((line) => element('div', {}, line)));
   byId('teacher-line').textContent = message;
   byId('actions').replaceChildren(element('p', {}, 'Bấm nhanh:'), ...scenario.actions.map(({ label, text }) =>
@@ -255,6 +342,8 @@ async function takeAction(action) {
   const prepared = offlineReply(session, action);
   const request = {
     scenarioId: scenario.id,
+    activityId: scenario.activityId,
+    customContext: scenario.customContext,
     address: session.address,
     students: session.students,
     turns: session.turns.map(({ action, replies }) => ({ action, replies })),
@@ -284,6 +373,11 @@ async function* repliesFromAi(request, prepared) {
   } catch (error) {
     console.warn(error);
     if (hasAnswer) return;
+    // Câu có sẵn chỉ viết cho bài Leisure time và lớp 12A5, dùng ở bài khác sẽ lạc đề.
+    if (scenario.needsAi) {
+      showBadge('AI chưa trả lời được. Bạn nói lại, hoặc đổi sang bài Hình thành kiến thức mới.');
+      return;
+    }
     showBadge('AI chưa trả lời được, lượt này các em dùng câu có sẵn');
     yield* prepared.replies;
   }
@@ -378,6 +472,7 @@ async function startTalking() {
   setMicState('opening');
   const onReady = () => setMicState('listening');
   const onWords = (words) => { byId('teacher-line').textContent = words; };
+  const startedAt = performance.now();
   talk = canBrowserTranscribe ? listen({ onReady, onWords }) : record({ onReady });
   const current = talk;
   try {
@@ -386,11 +481,20 @@ async function startTalking() {
     talk = undefined;
     setMicState('ready');
     if (text) takeAction({ kind: 'speech', text: text.normalize('NFC') });
-    else byId('teacher-line').textContent = 'Chưa nghe thấy gì. Bạn giữ Space lâu hơn một chút nhé.';
+    else explainSilence(performance.now() - startedAt);
   } catch (error) {
     talk = undefined;
     explainSpeechProblem(error);
   }
+}
+
+// Có trình duyệt im lặng không báo lỗi khi không chép được tiếng Việt, nên đổi sang ghi âm.
+function explainSilence(heldMs) {
+  const isBrowserSilent = canBrowserTranscribe && hasAi && heldMs > CLEARLY_SPOKEN_MS;
+  if (isBrowserSilent) canBrowserTranscribe = false;
+  byId('teacher-line').textContent = isBrowserSilent
+    ? 'Trình duyệt chưa chép được lời nói. Mình đã đổi cách nghe, bạn nói lại nhé.'
+    : 'Chưa nghe thấy gì. Bạn giữ Space lâu hơn và nói gần micro hơn nhé.';
 }
 
 function explainSpeechProblem(error) {
@@ -422,7 +526,12 @@ function renderSelfRatings() {
 
 async function openReview() {
   await Promise.all(pendingFeedback);
-  byId('review-body').replaceChildren(...renderReview(session, selfRating, practiseFrom));
+  byId('review-body').replaceChildren(
+    element('p', { className: 'small' }, `${scenario.title}, ${lessonTitle()}. ${formatDate(session.startedAt)}`),
+    element('p', {}, scenario.context),
+    ...renderReview(session, selfRating, practiseFrom));
+  saveToHistory({ startedAt: session.startedAt, title: lessonTitle(), customContext: scenario.customContext, counts: countVerdicts(session.turns) });
+  renderHistory();
   goTo('review');
   document.querySelector('[data-for="review"]').scrollTop = 0;
 }
@@ -434,6 +543,9 @@ function practiseFrom(turnIndex) {
 }
 
 byId('key-form').addEventListener('submit', turnOnAi);
+byId('voice-button').addEventListener('click', async () => showVoiceStatus(await callApi('/api/voice-download', {})));
+byId('clear-history').addEventListener('click', () => { clearHistory(); renderHistory(); });
+byId('print-button').addEventListener('click', () => print());
 byId('back-to-pick').addEventListener('click', () => goTo('pick'));
 byId('enter-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -466,11 +578,13 @@ addEventListener('keyup', (event) => {
   stopTalking();
 });
 
-renderClasses();
+renderLessons();
+renderHistory();
 renderSelfRatings();
 seatStudents();
 classroom.onFrame(placeStudentCards);
 setInterval(tick, 250);
 byId('loading').remove();
-const [{ hasAi: isAiOn }] = await Promise.all([callApi('/api/status', {}), loadClips()]);
-showAiStatus(isAiOn);
+const [status] = await Promise.all([callApi('/api/status', {}), loadClips()]);
+showAiStatus(status.hasAi);
+showVoiceStatus(status.voice);

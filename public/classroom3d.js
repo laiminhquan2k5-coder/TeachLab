@@ -26,8 +26,7 @@ export async function createClassroom(container, { mouthLevel }) {
   camera.lookAt(CAMERA_TARGET);
   addLights(scene);
 
-  // Không tải được phông thì áp phích dùng phông có sẵn trong máy.
-  await document.fonts.load('800 66px "Be Vietnam Pro"').catch(console.warn);
+  await document.fonts.load('800 66px "Be Vietnam Pro"', 'Nội quy');
   const { room, update: updateRoom } = createRoom(layout);
   scene.add(room);
   const characters = new Map(await Promise.all(Object.entries(characterCounts).map(

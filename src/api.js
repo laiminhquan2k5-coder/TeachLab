@@ -1,4 +1,4 @@
-import { scenarios } from '../public/content/scenarios.js';
+import { openLesson, scenarios } from '../public/content/scenarios.js';
 import { readLines, splitLines } from '../public/lines.js';
 import { KeyProblem } from './cloudflare.js';
 import { feedbackMessages, feedbackSchema, turnMessages } from './prompts.js';
@@ -15,7 +15,18 @@ const withoutThinking = { chat_template_kwargs: { enable_thinking: false } };
 class BadRequest extends Error {}
 
 const routes = {
-  '/api/status': async (request, { AI }) => ({ hasAi: Boolean(AI) }),
+  '/api/status': async (request, { AI, voice }) => ({ hasAi: Boolean(AI), voice: voice.status() }),
+  '/api/voice-download': async (request, { voice }) => {
+    voice.startDownload();
+    return voice.status();
+  },
+  '/api/voice': async (request, { voice }) => {
+    const { scenarioId, studentId, text } = await request.json();
+    const student = scenarios[scenarioId]?.students.find(({ id }) => id === studentId);
+    if (!student || typeof text !== 'string' || text.length > MAX_ACTION_LENGTH) throw new BadRequest('Câu cần đọc không hợp lệ');
+    if (voice.status().state !== 'ready') throw new BadRequest('Máy này chưa có bộ giọng');
+    return new Response(await voice.say(text, student.voice), { headers: { 'content-type': 'audio/wav' } });
+  },
   '/api/key': async (request, { turnOnAi }) => {
     const { accountId, token } = await request.json();
     await turnOnAi({ accountId: String(accountId).trim(), token: String(token).trim() });
@@ -43,13 +54,13 @@ const routes = {
     return { text: text.trim() };
   },
 };
-const worksWithoutAi = ['/api/status', '/api/key'];
+const needsAi = ['/api/turn', '/api/feedback', '/api/transcribe'];
 
 export async function handleApi(request, services) {
   const { pathname } = new URL(request.url);
   const route = routes[pathname];
   if (!route || request.method !== 'POST') return Response.json({ error: 'Không có đường dẫn này' }, { status: 404 });
-  if (!services.AI && !worksWithoutAi.includes(pathname)) return Response.json({ error: 'Chưa bật AI' }, { status: 503 });
+  if (!services.AI && needsAi.includes(pathname)) return Response.json({ error: 'Chưa bật AI' }, { status: 503 });
   try {
     const answer = await route(request, services);
     return answer instanceof Response ? answer : Response.json(answer);
@@ -62,7 +73,7 @@ export async function handleApi(request, services) {
 
 async function readTurnRequest(request) {
   const body = await request.json();
-  const scenario = scenarios[body.scenarioId];
+  const scenario = openLesson(body);
   if (!scenario) throw new BadRequest('Không có tình huống này');
   if (!['cô', 'thầy'].includes(body.address)) throw new BadRequest('Cách xưng hô không hợp lệ');
   if (typeof body.action?.text !== 'string' || body.action.text.length > MAX_ACTION_LENGTH) {

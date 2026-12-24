@@ -71,12 +71,14 @@ export async function loadClips() {
 
 const vietnameseVoices = () => speechSynthesis.getVoices().filter(({ lang }) => lang.startsWith('vi'));
 
-export const canSpeak = (studentId, text) => Boolean(clips[`${studentId}|${text}`]) || vietnameseVoices().length > 0;
+export const canSpeak = () => vietnameseVoices().length > 0;
 
-export function speak(student, text) {
-  const file = clips[`${student.id}|${text}`];
-  return file ? playClip(student.id, `audio/${file}`) : readAloud(student, text);
+export function findClip(studentId, text) {
+  const file = clips[`${studentId}|${text}`];
+  return file && `audio/${file}`;
 }
+
+export const speak = (student, text, url) => (url ? playClip(student.id, url) : readAloud(student, text));
 
 function playClip(studentId, url) {
   audioContext ??= new AudioContext();

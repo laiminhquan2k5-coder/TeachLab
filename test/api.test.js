@@ -4,6 +4,7 @@ import { handleApi } from '../src/api.js';
 
 const turnRequest = {
   scenarioId: 'lop-8a3',
+  activityId: 'kien-thuc-moi',
   address: 'cô',
   students: {},
   turns: [],
@@ -56,10 +57,33 @@ test('mỗi dòng của AI thành một em phản ứng, dòng thừa bị bỏ,
   assert.match(calls[0].input.messages[1].content, /trừ điểm miệng/);
 });
 
+const post = async (path, body, services) => {
+  const response = await handleApi(new Request(`http://localhost${path}`, { method: 'POST', body: JSON.stringify(body) }), services);
+  return { status: response.status, type: response.headers.get('content-type'), text: await response.text() };
+};
+const voiceIn = (state) => ({ status: () => ({ state, percent: 0 }), say: async (text, voice) => `${voice.style}: ${text}` });
+
 test('chưa có khoá thì báo chưa bật AI', async () => {
-  const ask = (path) => handleApi(new Request(`http://localhost${path}`, { method: 'POST', body: '{}' }), {});
-  assert.deepEqual(await (await ask('/api/status')).json(), { hasAi: false });
-  assert.equal((await ask('/api/turn')).status, 503);
+  const services = { voice: voiceIn('missing') };
+  assert.deepEqual(JSON.parse((await post('/api/status', {}, services)).text), { hasAi: false, voice: { state: 'missing', percent: 0 } });
+  assert.equal((await post('/api/turn', {}, services)).status, 503);
+});
+
+test('mỗi em nói bằng giọng riêng, chưa có bộ giọng hoặc sai tên thì từ chối', async () => {
+  const line = { scenarioId: 'lop-8a3', studentId: 'lan', text: 'Dạ, em chào cô.' };
+  const spoken = await post('/api/voice', line, { voice: voiceIn('ready') });
+  assert.deepEqual([spoken.type, spoken.text], ['audio/wav', 'F2: Dạ, em chào cô.']);
+  assert.equal((await post('/api/voice', line, { voice: voiceIn('missing') })).status, 400);
+  assert.equal((await post('/api/voice', { ...line, studentId: 'nam' }, { voice: voiceIn('ready') })).status, 400);
+});
+
+test('bối cảnh của từng hoạt động và tình huống tự đặt đến được AI', async (context) => {
+  context.mock.method(console, 'warn', () => {});
+  const promptFor = async (lesson) =>
+    (await send('/api/turn', { ...turnRequest, activityId: undefined, ...lesson }, { content: written })).calls[0]?.input.messages[0].content;
+  assert.match(await promptFor({ activityId: 'ngoai-khoa' }), /Văn Miếu/);
+  assert.match(await promptFor({ customContext: 'Giờ kiểm tra, Minh chép bài của Lan.' }), /Minh chép bài của Lan/);
+  assert.equal(await promptFor({ activityId: 'khong-co' }), undefined);
 });
 
 test('nhận xét dẫn luật bịa bị loại, nhận xét đúng được giữ', async () => {

@@ -7,6 +7,7 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { handleApi } from './src/api.js';
 import { checkKey, connectAi, readKey, writeKey } from './src/cloudflare.js';
+import { createVoiceService } from './src/voice-service.js';
 
 const PORT = 8787;
 const ADDRESS = `http://localhost:${PORT}`;
@@ -18,10 +19,13 @@ const contentTypes = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.mp3': 'audio/mpeg',
+  '.woff2': 'font/woff2',
 };
 
 const savedKey = await readKey();
+const voice = createVoiceService(fileURLToPath(new URL('./giong-noi', import.meta.url)));
 const services = {
+  voice,
   AI: savedKey && connectAi(savedKey),
   async turnOnAi(key) {
     await checkKey(key);
@@ -98,4 +102,5 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(services.AI ? 'AI đang bật.' : 'Chưa bật AI. Bạn bật ở cuối trang chủ.');
   console.log('Đóng cửa sổ này để tắt.');
   openBrowser();
+  voice.openIfDownloaded();
 });

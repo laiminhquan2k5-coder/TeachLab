@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ULIS TeachLab</title>
   <meta name="description" content="Lớp học mô phỏng với học sinh AI cho sinh viên sư phạm.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playwrite+VN:wght@400&display=swap">
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">{ "imports": {
     "three": "./vendor/three.module.js",
@@ -28,12 +26,16 @@
       <p>Giữ phím Space và nói như đang đứng lớp. Chín học sinh sẽ trả lời bằng giọng nói và cử chỉ.</p>
     </header>
     <div class="sheet-body">
-      <h2>Chọn một lớp</h2>
-      <div id="classes" class="classes"></div>
-      <p class="small">Các bài về sinh hoạt lớp, hoạt động Đoàn Đội và ngoại khoá đang được xây dựng.</p>
-      <p id="ai-status" class="small"></p>
-      <details id="key-setup" hidden>
-        <summary>Bật AI trên máy này</summary>
+      <div id="lessons" class="lessons"></div>
+      <section id="history" hidden>
+        <h2>Các buổi đã luyện</h2>
+        <ul id="history-list"></ul>
+        <button type="button" class="link-button" id="clear-history">Xoá các buổi đã lưu</button>
+      </section>
+      <h2>Cài đặt máy này</h2>
+      <p id="ai-status"></p>
+      <details id="key-setup">
+        <summary id="key-summary"></summary>
         <ol>
           <li>Mở <a href="https://dash.cloudflare.com/?to=/:account/ai/workers-ai" target="_blank" rel="noreferrer">trang Workers AI của Cloudflare</a>, bấm Use REST API.</li>
           <li>Bấm Create a Workers AI API Token, rồi chép API Token và Account ID về đây.</li>
@@ -46,13 +48,19 @@
         </form>
         <p class="small">Mỗi máy chỉ làm một lần. Khoá lưu trong file khoa-ai.json trên máy này và không được đưa lên GitHub.</p>
       </details>
+      <div class="voice-setup">
+        <p id="voice-status"></p>
+        <progress id="voice-progress" max="100" hidden></progress>
+        <button type="button" id="voice-button" hidden>Tải bộ giọng, khoảng 400 MB</button>
+      </div>
     </div>
   </section>
 
   <section class="sheet" data-for="prepare" aria-labelledby="prepare-title" hidden>
     <header class="sheet-head">
-      <button type="button" class="link-button" id="back-to-pick">Chọn lớp khác</button>
+      <button type="button" class="link-button" id="back-to-pick">Chọn tình huống khác</button>
       <h1 id="prepare-title" tabindex="-1"></h1>
+      <p id="prepare-class"></p>
     </header>
     <div class="sheet-body">
       <div id="prepare-notes"></div>
@@ -116,8 +124,9 @@
       <h1 id="review-title" tabindex="-1">Nhận xét buổi luyện</h1>
       <div id="review-body"></div>
       <div class="page-actions">
+        <button type="button" id="print-button">In hoặc lưu PDF</button>
         <button type="button" class="primary" id="restart-button">Luyện lại từ đầu</button>
-        <button type="button" id="another-button">Chọn lớp khác</button>
+        <button type="button" id="another-button">Chọn tình huống khác</button>
       </div>
     </div>
   </section>

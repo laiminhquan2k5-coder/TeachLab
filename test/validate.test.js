@@ -71,6 +71,7 @@ test('thiếu tư thế hoặc tâm trạng vẫn giữ lời nói', () => {
   assert.deepEqual(read('huy | 5 | -4 | Dạ'), ['attentive', 'neutral', 5, -4, 'Dạ']);
   assert.deepEqual(read('huy | scared | 5 | -4 | Dạ'), ['attentive', 'scared', 5, -4, 'Dạ']);
   assert.deepEqual(read('huy | scared | scared | 5 | -4 | 30 ạ'), ['scared', 'scared', 5, -4, '30 ạ']);
+  assert.deepEqual(read('huy | raise_hand | think | 5 | 3 | Dạ'), ['raise_hand', 'neutral', 5, 3, 'Dạ']);
 });
 
 test('bỏ ngoặc kép bao ngoài và dấu | trong câu, giữ ngoặc kép bên trong', () => {

@@ -22,6 +22,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 body {
   margin: 0;
@@ -78,6 +79,8 @@ body:is([data-screen="reflect"], [data-screen="review"]) { --cover-right: 0px; }
 .bubble, .nameplate { position: absolute; }
 .bubble {
   z-index: 1;
+  /* Đứng sát mép thì trình duyệt bóp khung còn mỗi dòng một chữ. */
+  width: max-content;
   max-width: min(300px, 44cqw);
   padding: 10px 16px 11px;
   border-radius: 18px 18px 18px 4px;
@@ -113,6 +116,24 @@ body:is([data-screen="reflect"], [data-screen="review"]) { --cover-right: 0px; }
   background: var(--meter);
   transition: width 0.6s;
 }
+.nameplate small {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  padding: 1px 8px 2px;
+  border-radius: 4px;
+  background: var(--chalkboard);
+  color: #f7f6ea;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: label-fade 8s both;
+}
+.nameplate.is-behind small { top: auto; bottom: calc(100% + 4px); }
+.nameplate small:empty { display: none; }
+@keyframes label-fade { from, to { opacity: 0; } 4%, 85% { opacity: 1; } }
 .focus { --meter: #2f6fb0; }
 .cooperation { --meter: #2f8a57; }
 .legend {
@@ -489,6 +510,7 @@ details p { margin-top: 6px; font-size: 15px; }
   .bubble { padding: 7px 11px; font-size: 14px; }
   .nameplate, .nameplate.is-behind { gap: 2px; padding: 1px 3px 4px; }
   .nameplate i { height: 3px; }
+  .nameplate small { width: calc(100% - 4px); padding: 1px 0 2px; font-size: 11px; line-height: 1.2; text-align: center; white-space: normal; }
   .legend { left: auto; right: var(--gap); bottom: calc(var(--dock-height) + 6px); font-size: 11px; }
   .class-side { top: auto; bottom: calc(var(--dock-height) + 8px); left: var(--gap); width: auto; max-height: 34vh; padding: 0; }
   .class-side .board { display: none; }

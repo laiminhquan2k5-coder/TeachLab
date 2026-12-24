@@ -1,6 +1,7 @@
 import { openLesson, scenarios } from '../public/content/scenarios.js';
 import { readLines, splitLines } from '../public/lines.js';
 import { KeyProblem } from './cloudflare.js';
+import { followTasks, readTasks, silentFollowers } from './context.js';
 import { fastestAnswer, pause } from './patience.js';
 import { feedbackMessages, feedbackSchema, turnMessages } from './prompts.js';
 import { transcribe } from './transcribe.js';
@@ -37,7 +38,7 @@ const routes = {
   },
   '/api/turn': async (request, { AI }) => {
     const { scenario, body } = await readTurnRequest(request);
-    const { first, rest } = await fastestAnswer(() => firstReply(askForReplies(AI, turnMessages(scenario, body), scenario)), PATIENCE_MS);
+    const { first, rest } = await fastestAnswer(() => firstReply(askForReplies(AI, scenario, body)), PATIENCE_MS);
     return new Response(jsonLines(first, rest), { headers: { 'content-type': 'application/x-ndjson' } });
   },
   '/api/feedback': async (request, { AI }) => {
@@ -88,8 +89,10 @@ async function firstReply(replies) {
 }
 
 // Trả ra từng em ngay khi AI viết xong dòng của em đó. Dòng hỏng thì bỏ qua.
-async function* askForReplies(AI, messages, scenario) {
-  const stream = await AI.run(CHAT_MODEL, { ...withoutThinking, messages, stream: true, max_completion_tokens: 600 });
+async function* askForReplies(AI, scenario, body) {
+  const stream = await AI.run(CHAT_MODEL, { ...withoutThinking, messages: turnMessages(scenario, body), stream: true, max_completion_tokens: 600 });
+  const tasks = readTasks(scenario, body);
+  let hasSpoken = false;
   const waiting = new Set(scenario.students.map(({ id }) => id));
   const staysBehind = scenario.lead.staysWhenClassLeaves && scenario.lead.id;
   for await (const line of splitLines(modelText(stream))) {
@@ -99,13 +102,18 @@ async function* askForReplies(AI, messages, scenario) {
       const isWholeClass = reply.studentId === 'others';
       for (const studentId of isWholeClass ? [...waiting] : [reply.studentId]) {
         if (isWholeClass && reply.pose === 'leave' && studentId === staysBehind) continue;
-        if (waiting.delete(studentId)) yield { ...reply, studentId, line: isWholeClass ? '' : reply.line };
+        if (!waiting.delete(studentId)) continue;
+        const isSilent = isWholeClass || (tasks.isQuiet && hasSpoken);
+        const followed = followTasks({ ...reply, studentId, line: isSilent ? '' : reply.line }, tasks);
+        hasSpoken ||= followed.line !== '';
+        yield followed;
       }
     } catch (error) {
       if (!(error instanceof InvalidAnswer)) throw error;
       console.warn(error.message);
     }
   }
+  if (waiting.size < scenario.students.length) yield* silentFollowers(scenario, body, tasks, waiting);
 }
 
 async function* modelText(stream) {

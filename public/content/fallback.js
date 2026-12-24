@@ -8,7 +8,31 @@ const inviteInEnglish = (name) => [
   `${name},? ((can|could) you )?(please )?(answer|try|tell|say|give)`, `${name},? (it's )?your turn`, `your turn,? ${name}`, `(what|how) about (you,? )?${name}`,
 ];
 
-// others áp dụng cho mọi em không được nêu riêng.
+export const wholeClass = 'cả lớp|các em|các bạn|mọi người|everyone|everybody|class|all of you';
+
+// Chỉ khi cử chỉ có các chữ này thì việc phía sau mới là của học sinh.
+export const tellsStudents = `ra hiệu|mời|gọi|bảo|nhắc|yêu cầu|cho (cả lớp|các em|em|${someone}) (đứng|ngồi|về|lên)`;
+
+// Lời gọi về chỗ hoặc gọi vào lớp. session.js cũng dùng để biết khi nào em ở bảng được về.
+const notForbidden = "(?<!(đừng|khoan|chưa|không|don't|not)( (ai|em|được|vội|nên))* )";
+export const callBackPhrases = [
+  'ngồi( hết)? (xuống|yên|ngay ngắn|đi|nhé|nào|vào)', '(mời|cho)( \\p{L}+){0,3} ngồi', '(cả lớp|các em),? ngồi(?= *([.,!]|$))',
+  '(về|trở lại|quay lại) (chỗ|bàn)(?! (này|nào|đó|kia|sai|giáo viên|của {cô}|{cô}))', 'vào chỗ (ngồi|của)',
+  `(em|${someone}) (về|xuống) (đi|nhé|được rồi)`, '(quay|trở) (lại|về) lớp', '(vào|về) lớp (đi|nào|nhé|thôi)', '(mời|cho)( \\p{L}+){1,3} vào lớp', 'vào đi',
+  'sit( back)? down', '(please|all|everyone|everybody|class),? sit', 'sit,? please', 'be seated', 'have a seat', 'take (a|your) seats?',
+  '(back|return) to your (seat|desk|place)s?', 'you (can|may) (all )?(sit|go back)', 'come back (in|inside|here|to (the )?class)',
+].map((phrase) => notForbidden + phrase);
+const sitDown = {
+  id: 'sit-down',
+  isOrder: true,
+  phrases: callBackPhrases,
+  assessment: null,
+};
+
+const askingBack = 'Dạ, {cô} cần gì em ạ?';
+
+// others áp dụng cho mọi em không được nêu riêng. named là phản ứng của em được gọi đích danh.
+// isOrder là việc bảo học sinh làm, isGesture là việc chỉ khớp khi giáo viên làm cử chỉ.
 export const fallbackResponses = {
   'lop-8a3': [
     {
@@ -87,13 +111,13 @@ export const fallbackResponses = {
     {
       id: 'role',
       phrases: [
-        'ghi lên bảng', 'giao cho huy', 'giao cho em', 'thư ký', 'làm trọng tài',
+        'huy,?( \\p{L}+){0,4} ghi( \\p{L}+){0,4} lên bảng', 'giao cho huy', 'giao cho em', 'thư ký', 'làm trọng tài',
         'huy,? (\\w+ )*write (\\w+ )*on the board', 'be (the|our) (secretary|referee)',
       ],
       variants: [
         {
           minh: ['Huy viết chữ to vào nhé.', 'attentive', 'happy', 10, 6],
-          huy: ['Vâng, để em ghi. Bạn nào nói trước ạ?', 'stand', 'happy', 15, 20],
+          huy: ['Vâng, để em ghi. Bạn nào nói trước ạ?', 'go_board', 'happy', 15, 20],
           lan: ['Em thử nói một câu ạ.', 'raise_hand', 'neutral', 10, 12],
         },
       ],
@@ -102,6 +126,63 @@ export const fallbackResponses = {
         reason: 'Em được công nhận qua một việc cụ thể, nên không cần nói leo để gây chú ý.',
         better: '',
       },
+    },
+    {
+      id: 'go-board',
+      isOrder: true,
+      phrases: [
+        `(mời|gọi|nhờ|cho|em|bạn nào|ai|${someone}),?( (?!nhìn|xem|nghe|chú|mắt|hướng|trung|{cô})\\p{L}+){0,4} lên (trên )?bảng`, '(?<!(nhìn|xem|ý|mắt|hướng) )lên bảng (đi|nào|giúp)',
+        '(come|go|step)( \\w+){0,2} to the (\\w+ )?((black|white)?board|front)', 'come up here', '(come|go)( up)? and (write|draw)',
+        `${someone},?( \\w+){0,4} (write|draw)( \\w+){0,6} on the board`,
+      ],
+      variants: [
+        {
+          minh: ['', 'head_down', 'shy', 0, 0],
+          huy: ['Dạ, có em ạ!', 'go_board', 'happy', 8, 10],
+          lan: ['', 'head_down', 'shy', 2, 0],
+          chau: ['', 'raise_hand', 'neutral', 5, 4],
+        },
+        {
+          minh: ['', 'attentive', 'neutral', 4, 3],
+          huy: ['', 'raise_hand', 'happy', 4, 5],
+          lan: ['Dạ... em thử ạ.', 'go_board', 'shy', 12, 14],
+        },
+      ],
+      named: {
+        minh: ['Dạ... em chưa chắc lắm ạ.', 'go_board', 'shy', 8, 4],
+        huy: ['Dạ, có em ạ!', 'go_board', 'happy', 8, 10],
+        lan: ['Dạ... em thử ạ.', 'go_board', 'shy', 10, 10],
+        others: ['', 'go_board', 'neutral', 8, 8],
+      },
+      assessment: {
+        verdict: 'fit', ruleId: 'TT30-4-1c',
+        reason: 'Em được tự làm trước lớp, nên các bạn cũng thấy được cách nghĩ của em.',
+        better: '',
+      },
+    },
+    {
+      id: 'clap',
+      phrases: [
+        '(?<!(không|đừng|thôi|ngừng) )vỗ tay(?!.*(chú ý|trật tự|ra hiệu|im lặng|tập trung))', 'tràng pháo tay',
+        "(?<!(don't|stop) )clap", 'applause', '(big|warm) hand', 'applaud',
+      ],
+      variants: [{ others: ['', 'clap', 'happy', 5, 6] }],
+      assessment: {
+        verdict: 'fit', ruleId: 'TT22-4-4',
+        reason: 'Cả lớp cùng ghi nhận, nên các em muốn cố gắng tiếp.',
+        better: '',
+      },
+    },
+    {
+      id: 'stand-up',
+      isOrder: true,
+      phrases: [
+        '(?<!(đừng|không) )đứng (lên|dậy)(?! (bảng|trả lời|đọc|nói|phát biểu|kể))', '(cả lớp|các em),? đứng',
+        "(?<!(don't|not) )stand up", '(please|all|everyone|everybody|class),? stand',
+      ],
+      variants: [{ others: ['', 'stand', 'neutral', 4, 3] }],
+      named: { others: [askingBack, 'stand', 'neutral', 6, 4] },
+      assessment: null,
     },
     {
       id: 'acknowledge',
@@ -136,14 +217,14 @@ export const fallbackResponses = {
       ],
       variants: [
         {
-          minh: ['Dạ.', 'attentive', 'neutral', 8, 6],
+          minh: ['Dạ.', 'nod', 'neutral', 8, 6],
           huy: ['Dạ, em quên. Em giơ tay đây ạ.', 'raise_hand', 'neutral', 5, 10],
           lan: ['', 'attentive', 'neutral', 6, 8],
           others: ['', 'attentive', 'neutral', 5, 4],
         },
         {
           minh: ['', 'attentive', 'neutral', 5, 5],
-          huy: ['Dạ em nhớ rồi.', 'attentive', 'neutral', 5, 8],
+          huy: ['Dạ em nhớ rồi.', 'nod', 'neutral', 5, 8],
           lan: ['', 'raise_hand', 'neutral', 8, 8],
           others: ['', 'attentive', 'neutral', 5, 4],
         },
@@ -162,12 +243,16 @@ export const fallbackResponses = {
       ],
       variants: [
         {
-          minh: ['{Cô} ơi, viết câu nào trước cũng được ạ?', 'attentive', 'neutral', 12, 8],
+          minh: ['{Cô} ơi, viết câu nào trước cũng được ạ?', 'write', 'neutral', 12, 8],
           huy: ['Em xong rồi ạ.', 'raise_hand', 'happy', 8, 10],
-          lan: ['', 'attentive', 'neutral', 12, 10],
-          others: ['', 'attentive', 'neutral', 10, 6],
+          lan: ['', 'write', 'neutral', 12, 10],
+          others: ['', 'think', 'neutral', 10, 6],
         },
       ],
+      named: {
+        khoi: ['Dạ, em chỉ nghĩ hơi lâu thôi ạ.', 'think', 'neutral', 12, 12],
+        others: ['', 'think', 'neutral', 10, 8],
+      },
       assessment: {
         verdict: 'fit', ruleId: 'TT30-4-1c',
         reason: 'Ai cũng có thời gian nghĩ, nên bạn trả lời nhanh không lấn lượt bạn cần thêm giờ.',
@@ -197,16 +282,18 @@ export const fallbackResponses = {
     {
       id: 'understand',
       phrases: [
-        'hiểu chưa', 'hiểu không', 'chưa hiểu', 'có câu hỏi', 'hỏi gì không', 'rõ chưa',
+        'hiểu( \\p{L}+){0,3} (chưa|không)', 'chưa hiểu', 'có câu hỏi', 'hỏi gì không', 'rõ chưa',
         'do you (all )?understand', 'does everyone understand', "(don't|doesn't) understand", 'any questions?', 'is (it|that|this|everything) clear',
       ],
       variants: [
         {
-          minh: ['Em... chưa hiểu lắm ạ.', 'raise_hand', 'neutral', 10, 8],
-          huy: ['Em hiểu rồi ạ!', 'raise_hand', 'happy', 4, 3],
-          lan: ['', 'attentive', 'neutral', 4, 4],
+          minh: ['Em... chưa hiểu lắm ạ.', 'shake_head', 'confused', 10, 8],
+          huy: ['Em hiểu rồi ạ!', 'nod', 'happy', 4, 3],
+          khoi: ['', 'shake_head', 'confused', 5, 4],
+          others: ['', 'nod', 'neutral', 4, 4],
         },
       ],
+      named: { others: ['', 'nod', 'neutral', 5, 5] },
       assessment: {
         verdict: 'fit', ruleId: 'TT30-4-1c',
         reason: 'Bạn dừng lại kiểm tra, nên em chưa theo kịp có cơ hội nói ra.',
@@ -221,9 +308,11 @@ export const fallbackResponses = {
       ],
       variants: [
         {
-          minh: ['', 'attentive', 'happy', 8, 8],
+          minh: ['', 'clap', 'happy', 8, 8],
           huy: ['Hì, em cảm ơn {cô} ạ.', 'attentive', 'happy', 6, 12],
           lan: ['Em cảm ơn {cô}.', 'attentive', 'happy', 8, 12],
+          chau: ['', 'clap', 'happy', 4, 5],
+          ngoc: ['', 'clap', 'happy', 5, 5],
         },
       ],
       assessment: {
@@ -247,6 +336,32 @@ export const fallbackResponses = {
         },
       ],
       assessment: null,
+    },
+    {
+      id: 'write',
+      isOrder: true,
+      phrases: [
+        'chép(?! bài (của|bạn))', '(viết|ghi)( \\p{L}+){0,6} vào (vở|giấy|nháp)', '(ghi|viết|làm) bài(?! (xong|chưa|rồi|tốt))', '(?<!(ai|nào) )làm (câu|phần)', 'làm( \\p{L}+){0,2} bài tập',
+        'copy (it|this|that|them|the)', 'write( \\w+){0,6} in your (\\w+ )?(note)?books?', 'do( the)? exercises?', 'take notes', 'note (it|this|that|them) down',
+      ],
+      variants: [
+        {
+          minh: ['Bạn chỉ tớ chỗ enjoy với.', 'turn_aside', 'confused', 3, 2],
+          others: ['', 'write', 'neutral', 6, 4],
+        },
+        {
+          minh: ['{Cô} ơi, viết câu nào trước cũng được ạ?', 'write', 'neutral', 8, 6],
+          huy: ['Em xong rồi ạ.', 'raise_hand', 'happy', 5, 5],
+          others: ['', 'write', 'neutral', 6, 5],
+        },
+      ],
+      named: { others: ['', 'write', 'neutral', 6, 5] },
+      assessment: null,
+    },
+    {
+      ...sitDown,
+      variants: [{ others: ['', 'attentive', 'neutral', 3, 3] }],
+      named: { others: ['', 'attentive', 'neutral', 4, 4] },
     },
     {
       id: 'ask-why',
@@ -348,7 +463,7 @@ export const fallbackResponses = {
     },
     {
       id: 'calm-gesture',
-      phrases: ['bước chậm lại gần', 'im lặng chờ', 'ra hiệu'],
+      phrases: ['bước chậm lại gần', 'im lặng chờ', 'ra hiệu', 'vỗ tay'],
       variants: [
         {
           minh: ['', 'attentive', 'neutral', 10, 5],
@@ -366,6 +481,27 @@ export const fallbackResponses = {
       assessment: {
         verdict: 'fit', ruleId: 'TT30-12-1e',
         reason: 'Tín hiệu không lời giúp em tự dừng mà không bị nêu tên trước lớp.',
+        better: '',
+      },
+    },
+    {
+      id: 'care-gesture',
+      isGesture: true,
+      phrases: [
+        '(đưa|tặng|trao|phát|rót)( \\p{L}+){1,5} cho', 'khăn giấy', 'vỗ vai', 'mỉm cười', 'cười với', 'giơ ngón (tay )?cái',
+        '(give|hand|pass|offer)( \\w+){1,6} to', 'tissues?', 'smile', 'thumbs up',
+      ],
+      variants: [{ others: ['', 'attentive', 'happy', 4, 6] }],
+      named: {
+        minh: ['Hì, em cảm ơn {cô}!', 'nod', 'happy', 8, 12],
+        huy: ['Hì, em cảm ơn {cô} ạ.', 'nod', 'happy', 8, 12],
+        lan: ['Em cảm ơn {cô}.', 'nod', 'happy', 8, 12],
+        tuan: ['Dạ, em cảm ơn {cô}.', 'nod', 'happy', 8, 14],
+        others: ['', 'nod', 'happy', 8, 12],
+      },
+      assessment: {
+        verdict: 'fit', ruleId: 'TT30-12-1e',
+        reason: 'Một cử chỉ nhỏ cũng cho em thấy mình được quan tâm.',
         better: '',
       },
     },
@@ -536,6 +672,27 @@ export const fallbackResponses = {
       },
     },
     {
+      ...sitDown,
+      variants: [
+        {
+          mai: ['', 'scared', 'scared', 2, 2],
+          duc: ['Em không muốn nghe!', 'stand', 'angry', 0, 2],
+          khoa: ['', 'film', 'neutral', 0, 0],
+          others: ['', 'attentive', 'scared', 3, 3],
+        },
+        {
+          mai: ['', 'attentive', 'neutral', 6, 6],
+          duc: ['', 'attentive', 'hurt', 10, 12],
+          khoa: ['', 'attentive', 'neutral', 5, 6],
+          others: ['', 'attentive', 'neutral', 4, 5],
+        },
+      ],
+      named: {
+        duc: ['', 'attentive', 'hurt', 10, 12],
+        others: ['', 'attentive', 'neutral', 4, 5],
+      },
+    },
+    {
       id: 'default',
       phrases: [],
       variants: [
@@ -551,7 +708,7 @@ export const fallbackResponses = {
 };
 
 // Khi giáo viên làm một việc với riêng một em mà chưa có câu soạn cho việc đó.
-export const noticedReply = ['Dạ, {cô} cần gì em ạ?', 'attentive', 'neutral', 8, 5];
+export const noticedReply = [askingBack, 'attentive', 'neutral', 8, 5];
 
 // Câu trả lời khi giáo viên gọi đúng tên một em: called khi được mời hoặc giao việc, praised khi được khen, scolded khi bị mắng.
 export const personalReplies = {

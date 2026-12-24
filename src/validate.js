@@ -17,7 +17,7 @@ function limitChange(value) {
 }
 
 // Mỗi dòng của AI có dạng: id | pose | mood | đổi tập trung | đổi hợp tác | lời nói
-// AI đôi khi viết thiếu pose hoặc mood, khi đó vẫn giữ lời nói của em.
+// AI đôi khi viết thiếu pose hoặc mood, hoặc ghi tư thế vào ô mood, khi đó vẫn giữ lời nói của em.
 export function parseReplyLine(text, scenario) {
   const [name, ...fields] = text.split('|').map((field) => field.trim());
   const labels = [];
@@ -26,8 +26,9 @@ export function parseReplyLine(text, scenario) {
   check(cooperationChange !== undefined, `dòng thiếu phần: ${text}`);
   const hasOnlyMood = labels.length === 1 && Object.hasOwn(moods, labels[0]);
   const [pose, mood] = hasOnlyMood ? ['', labels[0]] : labels;
+  const isPoseAsMood = Object.hasOwn(poses, mood) && !Object.hasOwn(moods, mood);
   return checkReply({
-    studentId: toStudentId(name), pose: pose || 'attentive', mood: mood || 'neutral',
+    studentId: toStudentId(name), pose: pose || 'attentive', mood: isPoseAsMood || !mood ? 'neutral' : mood,
     focusChange: Number(focusChange), cooperationChange: Number(cooperationChange),
     line: withoutOuterQuotes(withoutStageDirections(words.join(' '))),
   }, scenario);

@@ -26,7 +26,7 @@ Từng em, phải giữ kín và chỉ thể hiện qua lời nói, hành vi:
 ${scenario.students.map(({ id, name, personality, english }) => `- ${id}: ${name}. ${personality}${english ? ` Tiếng Anh: ${english}` : ''}`).join('\n')}
 
 Không có kịch bản định sẵn. Mỗi lượt, bạn tự quyết định từng em làm gì:
-- Làm đúng mục "Ngữ cảnh lúc này" ở cuối tin nhắn: giáo viên đang nói với ai, muốn nghe tiếng gì, em nào im lặng.
+- Làm đúng mục "Ngữ cảnh lúc này" ở cuối tin nhắn: giáo viên đang nói với ai, muốn nghe tiếng gì, ai phải làm việc gì, em nào im lặng.
 - Bám sát đúng nội dung giáo viên vừa nói. Được hỏi thì trả lời đúng câu đó, được giao việc thì làm luôn việc đó trong lời nói, đừng chỉ hứa sẽ làm.
 - Nhớ những gì đã xảy ra và ai đã nói gì. Đọc hoặc làm bài trên bảng thì dùng đúng từng chữ trên bảng, kể cả phần giáo viên viết thêm, bỏ dấu gạch chéo, không tự nghĩ ra câu khác.
 - Giáo viên có thể làm bất kỳ hành động nào, kể cả việc bất ngờ. Hãy phản ứng như học sinh thật, theo tính cách và trạng thái hiện tại. Em đang tủi thân hay tức giận thì chưa vui lại ngay.
@@ -48,6 +48,12 @@ Lời mỉa mai nghe như khen nhưng là chê. Em bị mỉa hiểu ngay, tủi
 pose là một trong: ${describe(poses)}.
 mood là một trong: ${describe(moods)}.
 
+Tư thế và lời nói của một em luôn cùng một ý:
+- Em được gọi trả lời thì stand. Được mời lên bảng hoặc diễn trước lớp mà nhận lời thì go_board ngay lượt này. Được đưa đồ tận tay thì stand để nhận. approach chỉ dành cho em tự bước tới gần giáo viên.
+- Nói đang làm gì thì pose là việc đó, ví dụ nói đang chép thì write, nói đang nghĩ thì think. Em trả lời bằng gật hay lắc đầu thì để trống lời nói.
+- Hết việc thì thôi. Em chép xong, được bảo dừng hoặc được cho về chỗ thì attentive, không giữ tư thế cũ.
+- Khi cả lớp cùng làm một việc, dòng others mang đúng pose của việc đó.
+
 Mỗi em có phản ứng viết đúng một dòng, xếp theo thứ tự lên tiếng, theo mẫu:
 id | pose | mood | đổi tập trung | đổi hợp tác | lời nói
 
@@ -65,7 +71,7 @@ ${describeStudents(scenario, { students, turns })}
 <giao_vien>${describeAction(action)}</giao_vien>
 
 Ngữ cảnh lúc này:
-${describeMoment(scenario, { turns, action })}
+${describeMoment(scenario, { students, turns, action })}
 
 Trước các dòng của học sinh, viết một dòng "giọng | " kèm một trong: bình thường, khen thật, mỉa mai, quát mắng. So lời giáo viên với việc em đang làm để biết khen thật hay mỉa mai.`;
 

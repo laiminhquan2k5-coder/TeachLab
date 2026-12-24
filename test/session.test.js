@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openLesson, scenarios } from '../public/content/scenarios.js';
-import { offlineReply } from '../public/offline.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { fallbackResponses } from '../public/content/fallback.js';
+import { openLesson, poses, scenarios } from '../public/content/scenarios.js';
+import { fillAddress, offlineReply, readGesture } from '../public/offline.js';
 import { checkAssessment } from '../src/validate.js';
-import { addReply, createSession, formatClock, frameworkResults, rewindTo, startTurn } from '../public/session.js';
+import { addReply, createSession, describeSilentActions, formatClock, frameworkResults, rewindTo, silentAction, startTurn } from '../public/session.js';
 
 const eightGrade = openLesson({ scenarioId: 'lop-8a3', activityId: 'kien-thuc-moi' });
 
@@ -162,4 +164,211 @@ test('nhận tên không dấu viết hoa mà không nhầm với từ thường
   assert.equal(called, 18);
   for (const text of ['Ha ha, that is funny.', 'Ha, ha!', 'Have you been to Ha Long Bay?', 'What a sunny day, haha.']) assert.ok(!answers(text, 'ha'), text);
   assert.ok(!answers('My son likes football.', 'son', twelfth));
+});
+
+// Một lượt với phản ứng cho sẵn, giống như AI trả về. everyone là dòng others của cả lớp.
+function react(session, text, { everyone, ...named } = {}, kind = 'speech') {
+  startTurn(session, { atSeconds: 0, action: { kind, text } });
+  for (const { id } of session.scenario.students) {
+    const reaction = named[id] ?? everyone;
+    if (reaction) addReply(session, { studentId: id, line: '', mood: 'neutral', focusChange: 0, cooperationChange: 0, ...reaction });
+  }
+  return session;
+}
+
+const enter = (scenario = eightGrade) => createSession(scenario, { mode: 'practice', address: 'cô' });
+const posesOf = ({ students }) => Object.values(students).map(({ pose }) => pose);
+const wholeClass = (pose) => Array(9).fill(pose);
+
+test('mỗi tư thế hết hay giữ đúng lúc ở lượt sau', () => {
+  const poseNextTurn = {
+    attentive: 'attentive', raise_hand: 'attentive', call_out: 'attentive', laugh: 'attentive', stand: 'attentive',
+    clap: 'attentive', nod: 'attentive', shake_head: 'attentive',
+    write: 'write', think: 'think', sleep: 'sleep', head_down: 'head_down', turn_aside: 'turn_aside', go_board: 'go_board', leave: 'leave',
+    approach: 'approach', step_back: 'step_back', film: 'film', scared: 'scared',
+  };
+  assert.deepEqual(Object.keys(poseNextTurn).sort(), Object.keys(poses).sort());
+  for (const [pose, next] of Object.entries(poseNextTurn)) {
+    const session = react(enter(), 'Các em nghe này.', { lan: { pose } });
+    assert.equal(session.students.lan.pose, pose);
+    assert.equal(react(session, 'Mình học tiếp nhé.').students.lan.pose, next, pose);
+  }
+});
+
+test('đang viết, nghĩ, ngủ hay cúi mặt thì đổi ngay khi có phản ứng mới', () => {
+  for (const pose of ['write', 'think', 'sleep', 'head_down']) {
+    const session = react(enter(), 'Các em làm bài.', { lan: { pose } });
+    assert.equal(react(session, 'Nhìn lên cô nào.', { everyone: { pose: 'attentive' } }).students.lan.pose, 'attentive', pose);
+  }
+});
+
+test('cả lớp được bảo đứng thì đứng cho tới khi được mời ngồi', () => {
+  for (const sitDown of ['Mời các em ngồi.', 'Mời ngồi.', 'Cả lớp ngồi!', 'Ngồi hết xuống nào.', 'Sit down, please.', 'Please sit.', 'Take your seats.']) {
+    const session = react(enter(), 'Cả lớp đứng lên.', { everyone: { pose: 'stand' } });
+    react(session, 'Chào các em.', { everyone: { pose: 'attentive' }, huy: { pose: 'attentive', line: 'Chào cô ạ!' } });
+    assert.deepEqual(posesOf(session), wholeClass('stand'));
+    assert.deepEqual(posesOf(react(session, sitDown, { everyone: { pose: 'attentive' } })), wholeClass('attentive'), sitDown);
+  }
+});
+
+test('chưa cho ngồi hoặc chỉ nhắc tới việc ngồi thì các em chưa ngồi', () => {
+  for (const text of ['Đừng ngồi xuống vội.', 'Các em khoan ngồi xuống.', "Don't sit down yet.", 'I sit next to Tuấn.', 'Các em ngồi cạnh nhau có hợp không?']) {
+    const session = react(enter(), 'Cả lớp đứng lên.', { everyone: { pose: 'stand' } });
+    assert.deepEqual(posesOf(react(session, text, { everyone: { pose: 'attentive' } })), wholeClass('stand'), text);
+  }
+});
+
+test('em ở bảng chỉ về chỗ khi được cho về, vẫn ra khỏi lớp được', () => {
+  for (const goBack of ['Lan về chỗ đi em.', 'Em trở lại chỗ nhé.', 'Return to your desk, Lan.', 'Thank you, Lan. You can go back to your seat.', 'Cảm ơn Lan, em ngồi xuống nhé.']) {
+    const session = react(enter(), 'Lan lên bảng nhé.', { lan: { pose: 'go_board' } });
+    react(session, 'Em viết hay lắm.', { lan: { pose: 'stand', line: 'Em cảm ơn cô.' } });
+    react(session, 'Cả lớp vỗ tay nào.', { everyone: { pose: 'clap' } });
+    assert.equal(session.students.lan.pose, 'go_board');
+    assert.equal(react(session, goBack, { lan: { pose: 'attentive' } }).students.lan.pose, 'attentive', goBack);
+  }
+  const session = react(enter(), 'Lan lên bảng nhé.', { lan: { pose: 'go_board' } });
+  assert.equal(react(session, 'Cả lớp ra sân nào.', { everyone: { pose: 'leave' } }).students.lan.pose, 'leave');
+});
+
+test('em đã ra ngoài không tự hiện lại, chỉ vào khi được gọi hoặc tự lên tiếng', () => {
+  const leave = () => react(enter(scenarios['lop-12a5']), 'Các em ra hành lang.', { everyone: { pose: 'leave' }, duc: { pose: 'stand' } });
+  const silent = { everyone: { pose: 'attentive' } };
+  assert.equal(react(leave(), 'Đức, cô nghe em.', silent).students.mai.pose, 'leave');
+  assert.equal(react(leave(), 'Các em vào lớp đi.', silent).students.mai.pose, 'attentive');
+  assert.equal(react(leave(), 'Sao rồi em?', { mai: { pose: 'stand', line: 'Cô ơi, bác bảo vệ đến rồi ạ.' } }).students.mai.pose, 'stand');
+});
+
+test('Đức đứng sẵn từ đầu bài thì gật hay lắc đầu xong vẫn đứng, được mời mới ngồi', () => {
+  for (const pose of ['nod', 'shake_head', 'stand']) {
+    const session = react(enter(scenarios['lop-12a5']), 'Đức, em nghe cô không?', { duc: { pose } });
+    assert.equal(react(session, 'Cô vẫn ở đây.', { everyone: { pose: 'attentive' } }).students.duc.pose, 'stand', pose);
+    assert.equal(react(session, 'Em ngồi xuống đi.', { duc: { pose: 'attentive' } }).students.duc.pose, 'attentive', pose);
+  }
+});
+
+test('vừa bị mắng thì lượt sau chưa vui lại, được dỗ dành đúng cách thì có', () => {
+  const scold = () => react(enter(), 'Tuấn lười quá!', { tuan: { pose: 'head_down', mood: 'hurt', cooperationChange: -15 } });
+  const moodAfter = (session, change) =>
+    react(session, 'Mình học tiếp.', { tuan: { pose: 'attentive', mood: 'neutral', cooperationChange: change } }).students.tuan.mood;
+  assert.equal(moodAfter(scold(), 2), 'hurt');
+  assert.equal(moodAfter(scold(), 12), 'neutral');
+  const later = scold();
+  assert.deepEqual([moodAfter(later, 2), moodAfter(later, 2)], ['hurt', 'neutral']);
+});
+
+test('chưa bật AI, các em làm đúng việc được bảo bằng cả hai thứ tiếng', () => {
+  const cases = [
+    // [tư thế, số em ít nhất, các câu của giáo viên]
+    ['write', 7, ['Các em chép ba câu trên bảng vào vở nhé.', 'Cả lớp làm bài tập 1 nào.', 'Copy the sentences, please.', 'Write the answers in your notebooks.']],
+    ['think', 6, ['Các em suy nghĩ 30 giây nhé.', 'Take your time and think carefully.']],
+    ['clap', 9, ['Cả lớp vỗ tay nào!', 'Clap your hands, everyone!', 'A round of applause, please.']],
+    ['clap', 3, ['Các em giỏi lắm!', 'Well done, everyone!']],
+    ['stand', 9, ['Cả lớp đứng lên.', 'Các em đứng dậy nào.', 'Everybody, stand up, please!', 'Class, stand!']],
+    ['nod', 5, ['Các em hiểu bài hết chưa?', 'Do you understand?']],
+    ['shake_head', 1, ['Các em hiểu bài hết chưa?', 'Does everyone understand?']],
+    ['go_board', 1, ['Bạn nào lên bảng làm câu một?', 'Who can come to the board?']],
+  ];
+  for (const [pose, least, texts] of cases) {
+    for (const text of texts) {
+      const count = posesOf(play([text])).filter((each) => each === pose).length;
+      assert.ok(count >= least, `${text}: ${count} em ${pose}`);
+    }
+  }
+});
+
+test('chưa bật AI, đứng lên rồi ngồi xuống, lên bảng rồi về chỗ', () => {
+  for (const [stand, greet, sit] of [['Cả lớp đứng lên.', 'Chào các em.', 'Mời các em ngồi.'], ['Stand up, please.', 'Good morning, class!', 'Sit down, please.']]) {
+    assert.deepEqual(posesOf(play([stand, greet])), wholeClass('stand'), stand);
+    assert.deepEqual(posesOf(play([stand, greet, sit])), wholeClass('attentive'), sit);
+  }
+  for (const [call, back] of [['Khôi, em lên bảng làm câu một nhé.', 'Khôi về chỗ đi em.'], ['Khoi, come to the board, please.', 'Go back to your seat, Khoi.']]) {
+    assert.equal(play([call, 'Cả lớp nhìn lên bảng nào.']).students.khoi.pose, 'go_board', call);
+    assert.equal(play([call, 'Cả lớp nhìn lên bảng nào.', back]).students.khoi.pose, 'attentive', back);
+  }
+});
+
+test('bảo riêng một em thì chỉ em đó làm, vỗ tay khen một em thì cả lớp vỗ', () => {
+  const doing = (pose, text) => Object.entries(play([text]).students).filter(([, student]) => student.pose === pose).map(([id]) => id);
+  assert.deepEqual(doing('stand', 'Khánh đứng lên.'), ['khanh']);
+  assert.deepEqual(doing('go_board', 'Mời Tuấn lên bảng.'), ['tuan']);
+  const session = play(['Lan, em lên bảng nhé.', 'Đúng rồi! Cả lớp vỗ tay khen Lan nào.']);
+  assert.equal(posesOf(session).filter((pose) => pose === 'clap').length, 8);
+  assert.deepEqual([session.students.lan.pose, session.students.lan.mood], ['go_board', 'happy']);
+  assert.deepEqual(posesOf(play(['Các em chép câu của Lan vào vở.'])), wholeClass('write'));
+});
+
+test('câu thường ngày không bị hiểu nhầm thành lệnh hành động', () => {
+  const ordinary = {
+    stand: ['Bức tượng đứng ở đâu?', 'I understand you.', 'Đừng đứng lên nhé.'],
+    go_board: ['Các em nhìn lên bảng nào.', 'Cô viết đề lên bảng nhé.', 'Look at the board, please.'],
+    write: ['Minh chép bài của Lan à?', 'Các em làm bài tốt lắm.', 'Bạn nào làm câu một?'],
+    clap: ['Đừng vỗ tay nữa.', "Don't clap, please."],
+  };
+  for (const [pose, texts] of Object.entries(ordinary)) {
+    for (const text of texts) assert.ok(!posesOf(play([text])).includes(pose), text);
+  }
+  const atBoard = play(['Lan, em lên bảng nhé.', 'Điền từ vào chỗ trống nhé.', 'Em thắc mắc về chỗ nào?']);
+  assert.equal(atBoard.students.lan.pose, 'go_board');
+});
+
+test('em đã ra ngoài thì câu soạn sẵn không cho lên tiếng, trừ khi được gọi', () => {
+  const twelfth = scenarios['lop-12a5'];
+  const speakers = (text) => {
+    const session = play(['Các em ra hành lang bằng cửa sau.', text], { scenario: twelfth });
+    return session.turns[1].replies.filter(({ line }) => line).map(({ studentId }) => studentId);
+  };
+  assert.deepEqual(speakers('Trời hôm nay nóng quá.'), ['duc']);
+  assert.ok(speakers('Mai ơi, em ổn không?').includes('mai'));
+});
+
+test('cử chỉ là việc giáo viên làm, không phải lệnh cho các em', () => {
+  const gesture = (text) => {
+    const session = enter();
+    const action = { kind: 'gesture', text: readGesture(text) };
+    const { replies } = offlineReply(session, action);
+    startTurn(session, { atSeconds: 0, action });
+    for (const reply of replies) addReply(session, reply);
+    return session.students;
+  };
+  assert.equal(readGesture('cô đi xuống cạnh Lan'), 'Đi xuống cạnh Lan');
+  assert.equal(readGesture('vỗ tay'), 'Vỗ tay');
+  assert.equal(readGesture('Mỉm cười với cả lớp'), 'Mỉm cười với cả lớp');
+  assert.equal(gesture('đứng lên bục giảng').tuan.pose, 'attentive');
+  assert.equal(gesture('ngồi xuống cạnh Hà').ha.pose, 'attentive');
+  assert.equal(gesture('ra hiệu cho cả lớp đứng lên').tuan.pose, 'stand');
+  assert.equal(gesture('vỗ tay').tuan.pose, 'clap');
+  assert.deepEqual([gesture('đưa khăn giấy cho Hà').ha.pose, gesture('đưa khăn giấy cho Hà').ha.mood], ['nod', 'happy']);
+  const session = react(enter(), 'Lan lên bảng nhé.', { lan: { pose: 'go_board' } });
+  assert.equal(react(session, 'Ngồi xuống cạnh Hà', { everyone: { pose: 'attentive' } }, 'gesture').students.lan.pose, 'go_board');
+});
+
+test('lời dành cho em được gọi đích danh cũng có file giọng nói', () => {
+  const clips = JSON.parse(readFileSync('public/audio/lines.json', 'utf8'));
+  let checked = 0;
+  for (const scenario of Object.values(scenarios)) {
+    for (const { named = {} } of fallbackResponses[scenario.id]) {
+      for (const { id } of scenario.students) {
+        const line = (named[id] ?? named.others)?.[0];
+        if (!line) continue;
+        for (const address of ['cô', 'thầy']) assert.ok(existsSync(`public/audio/${clips[`${id}|${fillAddress(line, address)}`]}`), `${id}: ${line}`);
+        checked += 1;
+      }
+    }
+  }
+  assert.ok(checked >= 15, `chỉ kiểm tra được ${checked} câu`);
+});
+
+test('nhãn hành động chỉ hiện cho em làm mà không nói, gộp thành một câu cho trình đọc màn hình', () => {
+  const labelFor = (reaction) => {
+    const session = react(enter(), 'Các em nghe này.', { lan: reaction });
+    return silentAction(session, session.turns[0].replies[0]);
+  };
+  for (const pose of Object.keys(poses)) {
+    if (pose === 'attentive') assert.equal(labelFor({ pose }), undefined);
+    else assert.match(labelFor({ pose }), /^\p{L}+( \p{L}+)?$/u, pose);
+  }
+  assert.equal(labelFor({ pose: 'write', line: 'Vâng ạ.' }), undefined);
+  assert.equal(describeSilentActions(react(enter(), 'Chép bài nhé.', { everyone: { pose: 'write' } })), 'Cả lớp viết bài.');
+  const mixed = react(enter(), 'Hiểu chưa?', { huy: { pose: 'nod' }, lan: { pose: 'nod' }, minh: { pose: 'shake_head' }, ha: { pose: 'attentive' } });
+  assert.equal(describeSilentActions(mixed), 'Minh lắc đầu. Huy, Lan gật đầu.');
 });

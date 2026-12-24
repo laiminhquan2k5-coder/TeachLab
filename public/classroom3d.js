@@ -1,17 +1,20 @@
 import * as THREE from 'three';
 import { createPosters, createRoom } from './room3d.js';
 import { createStudent, loadCharacters } from './student3d.js';
+import { createFloor, isAtDesk, layout } from './walk.js';
 
-const layout = { deskColumns: [-1.46, 0, 1.46], rowDepths: [0, -1.45, -2.9], seatOffset: 0.31 };
-const SEAT_DEPTH = -0.46;
+const placeOfPose = { stand: 'desk', approach: 'front', step_back: 'back', go_board: 'board', leave: 'outside' };
+const placeOf = ({ pose }) => placeOfPose[pose] ?? 'seat';
 // Hai lớp dùng cùng số lượng mỗi kiểu nhân vật, nên chỉ cần nạp một lần.
 const characterCounts = { 'boy-short': 3, 'boy-long': 2, 'girl-long': 2, 'girl-bob': 2 };
 
-const NARROWEST_VIEW_METERS = 3.75;
+const NARROWEST_VIEW_METERS = 4.3;
 const CAMERA_POSITION = new THREE.Vector3(0, 1.42, 2.6);
 const CAMERA_TARGET = new THREE.Vector3(0, 1.05, -0.6);
+const ABOVE_HEAD = new THREE.Vector3(0, 0.27, 0);
 const WARM_UP_FRAMES = 30;
 const SMOOTH_FRAME_SECONDS = 1 / 30;
+const LONGEST_FRAME_SECONDS = 0.2;
 
 export async function createClassroom(container, { mouthLevel }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -33,6 +36,9 @@ export async function createClassroom(container, { mouthLevel }) {
     async ([name, count]) => [name, await loadCharacters(`characters/${name}.vrm`, count)])));
 
   let students = new Map();
+  // Chỗ trên đầu mỗi em lúc mới vào lớp, để bảng tên hàng sau ở lại bàn khi em đi chỗ khác.
+  const seatedHeads = new Map();
+  let floor = createFloor({});
   let cast = new THREE.Group();
   let pixelRatio = Math.min(devicePixelRatio, 2);
   let frameCount = 0;
@@ -84,9 +90,10 @@ export async function createClassroom(container, { mouthLevel }) {
   renderer.setAnimationLoop((timestamp) => {
     clock.update(timestamp);
     const time = clock.getElapsed();
-    const delta = Math.min(clock.getDelta(), 0.05);
+    const delta = Math.min(clock.getDelta(), LONGEST_FRAME_SECONDS);
     lightenWhenSlow(clock.getDelta());
-    for (const [id, student] of students) student.update(isMotionReduced ? 0 : time, delta, mouthLevel(id));
+    floor.advance(isMotionReduced ? Infinity : delta);
+    for (const [id, student] of students) student.update(isMotionReduced ? 0 : time, delta, mouthLevel(id), floor.whereIs(id));
     if (!isMotionReduced) updateRoom(delta);
     renderer.render(scene, camera);
     for (const listener of frameListeners) listener();
@@ -100,28 +107,53 @@ export async function createClassroom(container, { mouthLevel }) {
       cast = new THREE.Group();
       scene.add(cast);
       const waiting = new Map([...characters].map(([name, copies]) => [name, [...copies]]));
-      students = new Map(scenario.students.map(({ id, character, seat: [column, row, side], ...looks }) => {
-        const student = createStudent(waiting.get(character).pop(), { ...scenario, ...looks, isInFront: row === 0 });
-        student.root.position.set(layout.deskColumns[column] + side * layout.seatOffset, 0, layout.rowDepths[row] + SEAT_DEPTH);
+      floor = createFloor(Object.fromEntries(scenario.students.map(({ id, seat }) => [id, seat])));
+      for (const { id, start } of scenario.students) floor.send(id, placeOf(start));
+      floor.advance(Infinity);
+      students = new Map(scenario.students.map(({ id, character, seat, ...looks }) => {
+        const student = createStudent(waiting.get(character).pop(), {
+          ...scenario, ...looks, isInFront: seat[1] === 0, friendSide: findFriendSide(scenario.students, id), teacher: CAMERA_POSITION,
+        });
         cast.add(student.root);
-        student.update(0, 1, 0);
+        student.update(0, 10, 0, floor.whereIs(id));
         student.settleHair();
+        seatedHeads.set(id, student.headPosition().add(ABOVE_HEAD));
         return [id, student];
       }));
       cast.add(createPosters(scenario));
     },
 
     show(states) {
-      for (const [id, state] of Object.entries(states)) students.get(id).show(state);
+      for (const [id, state] of Object.entries(states)) {
+        students.get(id).show(state);
+        floor.send(id, placeOf(state));
+      }
     },
 
     screenPosition(studentId) {
-      const { headPosition, root } = students.get(studentId);
-      const aboveHead = headPosition().add(new THREE.Vector3(0, 0.27, 0));
-      const deskFront = root.position.clone().add(new THREE.Vector3(0, 0.6, -SEAT_DEPTH + 0.2));
-      return { head: toScreen(aboveHead), desk: toScreen(deskFront), isPresent: root.visible };
+      const { headPosition } = students.get(studentId);
+      const { x, z, isPresent, motion, place, seat } = floor.whereIs(studentId);
+      const isBehindDesk = isAtDesk({ x, z });
+      // Em bước tới phía trước, như Đức lúc mở bài, thì che mất bàn mình nên bảng tên đi theo người.
+      const isUpFront = !isBehindDesk && ['front', 'back'].includes(place);
+      const nameplate = isUpFront ? new THREE.Vector3(x, 1, z + 0.15) : new THREE.Vector3(seat.x, 0.6, seat.z + 0.6);
+      return {
+        head: toScreen(headPosition().add(ABOVE_HEAD)),
+        seatedHead: toScreen(seatedHeads.get(studentId).clone()),
+        desk: toScreen(nameplate),
+        isPresent,
+        isAtDesk: motion !== 'walking' && (isBehindDesk || isUpFront),
+      };
     },
   };
+}
+
+// Hướng của bạn ngồi gần nhất cùng hàng: 1 là bên phải màn hình, -1 là bên trái.
+function findFriendSide(classmates, studentId) {
+  const xOf = ({ seat: [column, , side] }) => layout.deskColumns[column] + side * layout.seatOffset;
+  const student = classmates.find(({ id }) => id === studentId);
+  const offsets = classmates.filter(({ id, seat }) => id !== studentId && seat[1] === student.seat[1]).map((mate) => xOf(mate) - xOf(student));
+  return Math.sign(offsets.sort((a, b) => Math.abs(a) - Math.abs(b))[0]);
 }
 
 function addLights(scene) {

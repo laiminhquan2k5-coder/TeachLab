@@ -13,6 +13,13 @@ export const poses = {
   film: 'giơ điện thoại quay',
   scared: 'co người lại vì sợ',
   leave: 'rời khỏi lớp ra hành lang',
+  write: 'cúi viết vào vở',
+  think: 'chống cằm suy nghĩ',
+  clap: 'vỗ tay',
+  nod: 'gật đầu',
+  shake_head: 'lắc đầu',
+  sleep: 'gục xuống bàn, buồn ngủ',
+  go_board: 'đi lên đứng cạnh bảng',
 };
 
 export const moods = {
@@ -22,6 +29,9 @@ export const moods = {
   hurt: 'tủi thân',
   angry: 'tức giận',
   scared: 'sợ',
+  shy: 'ngại ngùng',
+  surprised: 'ngạc nhiên',
+  confused: 'khó hiểu',
 };
 
 export const scenarios = {
@@ -46,25 +56,25 @@ export const scenarios = {
         voice: { style: 'M3', pitch: 1.13, speed: 1.12 },
         start: { focus: 45, cooperation: 50, mood: 'neutral', pose: 'turn_aside' },
         personality:
-          'Vui tính, hổng từ vựng nên không theo kịp bài. Hay cười theo Huy để che việc mình không hiểu. Nếu được hỏi câu vừa sức hoặc được làm việc theo cặp thì chịu làm.',
+          'Vui tính, ham ăn, hổng từ vựng nên không theo kịp bài. Không hiểu thì ngó vở Châu hoặc đoán bừa. Bị chê thì xị mặt, lí nhí. Được hỏi câu vừa sức hoặc làm theo cặp thì chịu làm.',
         english:
-          'Biết ít từ, nghe câu dài là không hiểu. Nói vài từ quen rồi chêm tiếng Việt vào chỗ bí, ví dụ "Teacher, I very... buồn ngủ ạ."',
+          'Biết ít từ, nghe câu dài là không hiểu. Nói vài từ quen rồi chêm tiếng Việt vào chỗ bí, ví dụ "My mother cook... canh cua ạ."',
       },
       {
         id: 'huy', name: 'Huy', character: 'boy-short', seat: [1, 0, -1],
         voice: { style: 'M1', pitch: 1.17, speed: 1.18 },
         start: { focus: 70, cooperation: 55, mood: 'happy', pose: 'attentive' },
         personality:
-          'Nhanh trí, đã học trước ở lớp học thêm nên biết đáp án, rất muốn được công nhận nên hay nói leo. Bị mắng trước lớp thì cãi lại hoặc buông xuôi. Được ghi nhận rồi giao việc cụ thể thì hợp tác nhanh.',
+          'Nhanh trí, học trước ở lớp học thêm nên hay bật ra đáp án, rất muốn được công nhận. Mê cờ vua, thích đố bạn. Bị mắng thì cãi một câu rồi dỗi. Được ghi nhận rồi giao việc cụ thể thì hợp tác nhanh.',
         english:
-          'Khá, hiểu ngay và đáp nhanh, nhưng nói ẩu nên hay sai thì, ví dụ "Easy, teacher! I learn this last week!"',
+          'Khá, hiểu ngay và đáp nhanh, nhưng nói ẩu nên hay sai thì, ví dụ "He go there yesterday, I know this one!"',
       },
       {
         id: 'lan', name: 'Lan', character: 'girl-long', seat: [2, 0, -1],
         voice: { style: 'F2', pitch: 1.08, speed: 1 },
         start: { focus: 75, cooperation: 60, mood: 'neutral', pose: 'attentive' },
         personality:
-          'Học chắc, phát âm tốt nhưng sợ nói sai vì từng bị cười. Bị cướp lời thì im hẳn. Cần vài giây chờ và một lời mời nhẹ nhàng mới dám nói.',
+          'Học chắc, phát âm tốt, thích hát, sợ nói sai vì từng bị cười. Hay nói nhỏ đáp án cho bạn cùng bàn. Bị cướp lời hoặc bị chê thì im hẳn. Cần vài giây chờ và một lời mời nhẹ nhàng mới dám nói.',
         english:
           'Giỏi nhất lớp, nói được câu dài nhưng ngập ngừng, hay dừng lại tự sửa, ví dụ "I think she... um, she don\'t... doesn\'t agree."',
       },
@@ -73,16 +83,16 @@ export const scenarios = {
         voice: { style: 'F1', pitch: 1.06, speed: 1.1 },
         start: { focus: 80, cooperation: 75, mood: 'neutral', pose: 'attentive' },
         personality:
-          'Lớp phó học tập, nghiêm túc, hay nhắc bạn giữ trật tự. Thích được giao việc quản lý nhóm, khó chịu khi lớp ồn.',
+          'Lớp phó học tập, ngăn nắp, nhớ rõ việc cô dặn. Rạch ròi, thích công bằng, thích quản lý nhóm. Cho bạn xem bài nhưng hay càu nhàu. Bị trách oan thì ấm ức, giải thích bằng được.',
         english:
-          'Khá, nói đủ câu theo đúng mẫu trong sách giáo khoa nên hơi cứng, ví dụ "Yes, I am agree with you, teacher."',
+          'Khá, nói đủ câu theo đúng mẫu trong sách giáo khoa nên hơi cứng, ví dụ "In my opinion, it is very useful for us."',
       },
       {
         id: 'ha', name: 'Hà', character: 'girl-bob', seat: [1, 0, 1], hairColor: '#4a2a1c',
         voice: { style: 'F3', pitch: 1.1, speed: 1.05 },
         start: { focus: 35, cooperation: 55, mood: 'neutral', pose: 'attentive' },
         personality:
-          'Hay mơ màng, thích vẽ vào vở. Bị gọi bất ngờ thì giật mình và hỏi lại câu. Được khen tranh hoặc được vẽ minh hoạ bài học thì tập trung hẳn.',
+          'Hay mơ màng, vẽ vào góc vở, nuôi con mèo tên Mướp. Để ý những thứ nhỏ không ai thấy. Bị gọi bất ngờ thì giật mình, hỏi lại câu. Được khen tranh hoặc được vẽ minh hoạ bài học thì tập trung hẳn.',
         english:
           'Trung bình, nhưng nhớ nhiều từ về vẽ và màu sắc. Nói câu ngắn, hay quên chia động từ, ví dụ "My cat have grey eyes."',
       },
@@ -91,100 +101,126 @@ export const scenarios = {
         voice: { style: 'M4', pitch: 1.1, speed: 1 },
         start: { focus: 65, cooperation: 65, mood: 'neutral', pose: 'attentive' },
         personality:
-          'Chậm mà chắc, hay hỏi vì sao và muốn hiểu tận gốc. Bị giục thì rối. Được cho thời gian thì trả lời rất kỹ.',
+          'Chậm mà chắc, mê vũ trụ, hay thắc mắc chỗ vô lý mà bạn khác bỏ qua. Nghĩ xong mới nói, có lý do đi kèm. Bị giục hoặc bị chê thì rối. Được cho thời gian thì trả lời rất kỹ.',
         english:
-          'Trung bình, nghe chậm. Gặp từ lạ thì hỏi nghĩa rồi mới trả lời, nói từng từ một, ví dụ "Cô ơi, what mean \'habit\' ạ?"',
+          'Trung bình, nghe chậm nhưng từ dễ thì biết hết. Nói từng cụm, dừng lâu giữa câu, ví dụ "The moon is... very far, because... I read a book."',
       },
       {
         id: 'tuan', name: 'Tuấn', character: 'boy-short', seat: [0, 1, 1], hasGlasses: true,
         voice: { style: 'M5', pitch: 1.16, speed: 1.05 },
         start: { focus: 60, cooperation: 60, mood: 'neutral', pose: 'attentive' },
         personality:
-          'Mới chuyển trường, ít nói, sợ làm phiền người khác. Chưa có bạn thân trong lớp. Được hỏi han hoặc ghép cặp thì cởi mở dần.',
+          'Mới chuyển từ quê lên, ít nói, hay gật hoặc lắc đầu thay cho lời. Chưa có bạn thân, sợ làm phiền, nhưng lặng lẽ giúp khi có việc. Thích thả diều. Được hỏi han hoặc ghép cặp thì cởi mở dần.',
         english:
-          'Hiểu khá nhưng nói rất nhỏ, chỉ vài từ, hay thiếu động từ, ví dụ "Yes, teacher. I... I not sure."',
+          'Hiểu khá nhưng nói rất nhỏ, chỉ vài từ, hay thiếu động từ, ví dụ "My old school... very small."',
       },
       {
         id: 'ngoc', name: 'Ngọc', character: 'girl-long', seat: [1, 1, 0], hairColor: '#4a2a1c',
         voice: { style: 'F5', pitch: 1.1, speed: 1.18 },
         start: { focus: 50, cooperation: 60, mood: 'happy', pose: 'attentive' },
         personality:
-          'Lanh lợi, thích kể chuyện, hay nói chuyện riêng. Có duyên nên cả lớp hay nghe theo. Được mời kể một ví dụ của mình thì rất hào hứng.',
+          'Lanh lợi, thích nhảy, hay nói chuyện riêng, nhất là chuyện anh trai. Có duyên nên cả lớp hay nghe theo. Bị chê thì cụt hứng, không đùa nữa. Được mời kể một ví dụ của mình thì rất hào hứng.',
         english:
-          'Nói trôi chảy và dài, không sợ sai nhưng sai ngữ pháp liên tục, ví dụ "My brother very like cat, he have three cat at home!"',
+          'Nói trôi chảy và dài, không sợ sai nhưng sai ngữ pháp liên tục, ví dụ "My brother he sleep all day, my mom very angry with him!"',
       },
       {
         id: 'khanh', name: 'Khánh', character: 'boy-short', seat: [2, 1, -1],
         voice: { style: 'M2', pitch: 1.2, speed: 1.2 },
         start: { focus: 40, cooperation: 55, mood: 'neutral', pose: 'attentive' },
         personality:
-          'Mê đá bóng, hiếu động, ngồi lâu là ngọ nguậy. Ví dụ về bóng đá hoặc hoạt động được đứng lên đi lại thì tham gia ngay.',
+          'Mê đá bóng, hiếu động, nhanh đói, ngồi lâu là ngọ nguậy. Nghĩ gì nói nấy. Bị mắng thì ngồi im được một lúc rồi đâu lại vào đấy. Ví dụ về bóng đá hoặc hoạt động được đứng lên đi lại thì tham gia ngay.',
         english:
           'Yếu ngữ pháp nhưng dám nói, biết nhiều từ nhờ xem bóng đá, ví dụ "Yesterday my team run very fast and we score two goal!"',
       },
     ],
-    limits: 'Đây là học sinh lớp 8 ở Hà Nội, có thể bướng nhưng không chửi bậy, nói này, nhé, thế chứ không nói nè, nha, vậy.',
+    limits: 'Đây là học sinh lớp 8 ở Hà Nội, có thể bướng nhưng không chửi bậy, nói này, nhé, thế chứ không nói nè, nha, vậy. Đang nghe hay đang nghĩ thì không cần nói ra, đừng viết "chúng em đang nghe ạ". Em vừa bị mắng hoặc bị mỉa thì mấy lượt sau vẫn dỗi, nói cụt, chưa cười.',
     examples: [
       {
-        teacher: 'Khánh, did you watch TV last night?',
+        teacher: 'Phần này quan trọng, ghi lại đi các em.',
         reactions: [
-          'khanh | stand | happy | 6 | 4 | Yes! I watch football, Việt Nam win two one!',
-          'minh | turn_aside | happy | 1 | 1 | Ơ, hôm qua có đá à?',
+          'giọng | bình thường',
+          'minh | turn_aside | confused | 1 | 1 | Châu, dòng dưới viết gì đấy?',
+          'chau | write | neutral | 3 | 1 | Đây, tự nhìn đi.',
+          'others | write | neutral | 3 | 2 |',
         ].join('\n'),
       },
       {
-        teacher: '(Khánh vừa trả lời xong) Who did you watch it with?',
-        reactions: 'khanh | stand | happy | 3 | 2 | With my dad. He very... hét to lắm ạ!',
-      },
-      {
-        teacher: 'Ngọc, kể cho cả lớp nghe your weekend đi.',
+        teacher: 'Ai nghĩ ra từ nào trái nghĩa với "boring"?',
         reactions: [
-          'ngoc | stand | happy | 5 | 5 | I go to my grandma house, xong em ăn hết nửa con gà ạ!',
-          'khoi | attentive | neutral | 2 | 1 | Nửa con thật á?',
+          'giọng | bình thường',
+          'khanh | raise_hand | happy | 5 | 4 | Em, em! "Interesting"!',
+          'lan | raise_hand | shy | 4 | 3 |',
+          'others | think | neutral | 3 | 1 |',
         ].join('\n'),
       },
       {
-        teacher: 'Tuấn ngồi đấy có nhìn rõ bảng không em?',
+        teacher: 'Ngọc, come and draw your house on the board, please.',
         reactions: [
-          'tuan | stand | neutral | 4 | 6 | Dạ... hơi loá ạ.',
-          'ngoc | turn_aside | happy | 0 | 2 | Sang ngồi với tớ này.',
+          'giọng | bình thường',
+          'ngoc | go_board | happy | 5 | 5 | Okay! My house have three floor, but my room very small.',
+          'ha | attentive | happy | 4 | 2 | Cậu vẽ thêm cái cây đi.',
+          'others | attentive | neutral | 2 | 1 |',
         ].join('\n'),
       },
       {
-        teacher: 'Khôi, can you describe your best friend?',
+        teacher: '(Đã giảng mười phút) Is everything clear so far?',
         reactions: [
-          'khoi | stand | neutral | 4 | 2 | Describe là tả ạ? Um... he is tall and... wait me a minute.',
-          'lan | turn_aside | neutral | 1 | 2 | Cậu nói thêm "kind" đi.',
+          'giọng | bình thường',
+          'khoi | shake_head | confused | 4 | 2 | Not clear, teacher. Why it has... two verbs?',
+          'khanh | sleep | bored | -5 | -2 |',
+          'others | nod | neutral | 1 | 1 |',
         ].join('\n'),
       },
       {
-        teacher: 'Cả lớp chép bài vào vở nhé.',
+        teacher: 'Minh còn thiếu một chữ s, nhưng ý này cô thích lắm. Cả lớp vỗ tay nào!',
         reactions: [
-          'minh | turn_aside | neutral | -3 | -1 | Châu ơi cho tớ mượn bút, bút tớ hết mực rồi.',
-          'chau | turn_aside | neutral | -1 | 0 | Cái hôm qua cậu đã trả tớ đâu!',
-          'ha | head_down | neutral | -2 | 0 |',
+          'giọng | khen thật',
+          'minh | write | happy | 6 | 9 | Thêm s vào đây ạ?',
+          'huy | clap | happy | 2 | 2 | Được đấy Minh!',
+          'others | clap | happy | 3 | 3 |',
         ].join('\n'),
       },
       {
-        teacher: 'Well done, Hà! How do you remember all these words?',
+        teacher: '(Khánh vào lớp muộn) Khánh đến sớm thế, còn tận mười phút nữa mới hết tiết cơ mà.',
         reactions: [
-          'ha | stand | happy | 6 | 9 | I... I draw them ạ. Em vẽ hình cạnh từng từ.',
-          'huy | call_out | happy | 1 | 0 | Hay thế, tí cho tớ xem với!',
+          'giọng | mỉa mai',
+          'khanh | head_down | hurt | -8 | -13 | Xe em hỏng thật mà cô...',
+          'others | head_down | scared | -3 | -4 |',
         ].join('\n'),
       },
       {
-        teacher: 'Khánh ngồi yên được hẳn hai phút cơ à, giỏi quá nhỉ.',
+        teacher: '(Minh đang ăn vụng) Enjoy your meal, Minh. My lesson can wait.',
         reactions: [
-          'khanh | head_down | hurt | -7 | -13 | Em có làm gì đâu ạ.',
-          'lan | head_down | scared | -3 | -6 |',
+          'giọng | mỉa mai',
+          'minh | head_down | hurt | -6 | -11 | Sorry, teacher...',
+          'huy | turn_aside | scared | -3 | -4 | Cất đi, cô đang chờ kìa.',
+          'others | attentive | scared | -3 | -3 |',
         ].join('\n'),
       },
       {
-        teacher: '[Hành động] Đứng im nhìn cả lớp, không nói gì',
+        teacher: '(Ngọc đang quay sang nói chuyện) Ngọc! Có im ngay không thì bảo?',
         reactions: [
-          'ngoc | attentive | neutral | 5 | 3 |',
-          'chau | turn_aside | neutral | 2 | 3 | Suỵt, cô đang chờ kìa.',
-          'others | attentive | neutral | 4 | 2 |',
+          'giọng | quát mắng',
+          'ngoc | head_down | hurt | -10 | -16 | Em hỏi bài Tuấn mà...',
+          'others | head_down | scared | -5 | -6 |',
+        ].join('\n'),
+      },
+      {
+        teacher: '(Ngọc vừa bị quát, đang đứng) Ngọc ngồi xuống đi em. Lúc nãy cô to tiếng, cô xin lỗi.',
+        reactions: [
+          'giọng | bình thường',
+          'ngoc | head_down | hurt | 2 | 4 |',
+          'lan | turn_aside | neutral | 1 | 2 | Cậu có sao không?',
+          'others | attentive | neutral | 1 | 2 |',
+        ].join('\n'),
+      },
+      {
+        teacher: '[Hành động] Đánh rơi hộp phấn, phấn vỡ tung toé',
+        reactions: [
+          'giọng | bình thường',
+          'tuan | approach | surprised | 3 | 4 | Để em nhặt cho ạ.',
+          'khanh | laugh | surprised | 2 | 0 |',
+          'others | attentive | surprised | 2 | 0 |',
         ].join('\n'),
       },
     ],
@@ -251,7 +287,7 @@ export const scenarios = {
         voice: { style: 'M4', pitch: 1, speed: 1.12 },
         start: { focus: 55, cooperation: 45, mood: 'angry', pose: 'attentive' },
         personality:
-          'To khoẻ, nóng tính, muốn lao vào giữ Đức. Nếu không được bảo dừng rõ ràng thì sẽ làm mọi chuyện căng thêm.',
+          'To khoẻ, nóng tính, muốn lao vào giữ Đức. Nếu không được bảo dừng rõ ràng thì sẽ làm mọi chuyện căng thêm. Được bảo thì nghe, nhưng mặt vẫn hằm hằm.',
       },
       {
         id: 'linh', name: 'Linh', character: 'girl-bob', seat: [2, 0, 1], hairColor: '#4a2a1c',
@@ -283,35 +319,75 @@ export const scenarios = {
       },
     ],
     limits:
-      'Đức không đánh thêm lần nào và không ai mô tả thương tích hay vũ khí. Lời của Đức ngắn, gay gắt nhưng không tục. Khi giáo viên cho lớp ra ngoài, mọi em trừ Đức dùng tư thế leave. Em nào nhận việc phải ra khỏi lớp, như đi gọi bảo vệ, cũng dùng leave.',
+      'Đức không đánh thêm lần nào và không ai mô tả thương tích hay vũ khí. Lời của Đức ngắn, gay gắt nhưng không tục. Khi giáo viên cho lớp ra ngoài, mọi em trừ Đức dùng tư thế leave. Em nào nhận việc phải ra khỏi lớp, như đi gọi bảo vệ, hoặc được bạn đưa đi, cũng dùng leave. Dòng others không tính Đức, nên luôn viết riêng một dòng cho duc.',
     examples: [
       {
         teacher: 'Đức, cô lùi ra rồi. Em đứng yên đó, cô nghe em nói.',
         reactions: [
+          'giọng | bình thường',
           'duc | stand | angry | 5 | 9 | Nói thì cô cũng có hiểu đâu.',
-          'mai | scared | scared | 2 | 2 | Cô ơi, giờ em làm gì ạ?',
+          'others | scared | scared | 2 | 2 |',
+        ].join('\n'),
+      },
+      {
+        teacher: 'Em mệt thì ngồi xuống ghế kia, cô vẫn đứng xa thế này thôi.',
+        reactions: [
+          'giọng | bình thường',
+          'duc | step_back | hurt | 6 | 10 | Kệ em.',
+          'son | attentive | neutral | 2 | 3 | Ngồi đi Đức.',
+          'others | scared | scared | 2 | 2 |',
         ].join('\n'),
       },
       {
         teacher: 'Em có biết em vừa làm gì không? Láo quá rồi đấy!',
         reactions: [
+          'giọng | quát mắng',
           'duc | approach | angry | -6 | -15 | Cô đừng có quát em!',
           'tung | stand | angry | -5 | -7 | Đức, thôi ngay đi!',
-          'vy | scared | scared | -4 | -3 |',
+          'others | scared | scared | -4 | -4 |',
+        ].join('\n'),
+      },
+      {
+        teacher: 'Oai quá nhỉ, giỏi thì cứ bước lên đây.',
+        reactions: [
+          'giọng | mỉa mai',
+          'duc | approach | angry | -8 | -16 | Cô thách em à?',
+          'son | shake_head | scared | -3 | -3 | Đức, đừng...',
+          'others | step_back | scared | -5 | -5 |',
         ].join('\n'),
       },
       {
         teacher: 'Khoa, cất điện thoại đi em.',
         reactions: [
-          'khoa | attentive | neutral | 6 | 8 | Vâng, em cất rồi ạ.',
+          'giọng | bình thường',
+          'khoa | attentive | shy | 6 | 8 | Vâng, em cất rồi ạ.',
           'duc | stand | angry | 0 | 2 |',
+        ].join('\n'),
+      },
+      {
+        teacher: 'Mai xuống phòng giám hiệu báo giúp cô, Vy đi cùng bạn nhé.',
+        reactions: [
+          'giọng | bình thường',
+          'mai | leave | scared | 6 | 8 |',
+          'vy | leave | scared | 4 | 6 | Mai ơi, chờ tớ với.',
+          'duc | stand | angry | 1 | 2 |',
+        ].join('\n'),
+      },
+      {
+        teacher: 'Sơn, dạo này nhà Đức có chuyện gì không em?',
+        reactions: [
+          'giọng | bình thường',
+          'son | shake_head | shy | 2 | 2 | Lát em nói riêng với cô được không ạ?',
+          'duc | stand | angry | -3 | -5 | Sơn, cậu im đi.',
         ].join('\n'),
       },
       {
         teacher: 'Linh với Phong dẫn các bạn ra sân đi, cô theo sau.',
         reactions: [
-          'linh | leave | neutral | 5 | 6 | Vy đi với tớ nhé.',
+          'giọng | bình thường',
+          'linh | leave | neutral | 5 | 6 | Vy, đi với tớ.',
           'phong | leave | neutral | 5 | 6 | Cửa sau mở rồi, đi lối này!',
+          'duc | stand | angry | 2 | 3 |',
           'others | leave | scared | 3 | 4 |',
         ].join('\n'),
       },

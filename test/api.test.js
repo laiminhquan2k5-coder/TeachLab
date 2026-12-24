@@ -172,3 +172,36 @@ test('cho cả lớp ra ngoài thì Đức vẫn ở lại', async () => {
   assert.equal(left.length, 7);
   assert.ok(!left.includes('duc'));
 });
+
+const posesAfter = async (text, content, body = {}) => {
+  const { answer } = await send('/api/turn', { ...turnRequest, action: { kind: 'speech', text }, ...body }, { content });
+  return Object.fromEntries(answer.map(({ studentId, pose, line }) => [studentId, line ? `${pose}: ${line}` : pose]));
+};
+
+test('bảo cả lớp đứng mà AI quên nhắc thì các em vẫn đứng, chừa em lơ đãng nhất', async () => {
+  const poses = await posesAfter('Cả lớp đứng lên nào.', 'tuan | attentive | neutral | 2 | 2 | Dạ.\nhuy | turn_aside | bored | -2 | -3 |');
+  assert.equal(poses.tuan, 'stand: Dạ.');
+  assert.equal(poses.huy, 'turn_aside');
+  assert.equal(poses.ha, undefined);
+  assert.equal(Object.values(poses).filter((pose) => pose === 'stand').length, 6);
+});
+
+test('em đang bực không bị ép làm theo, câu không bảo làm gì thì không tự thêm em nào', async () => {
+  const students = { chau: { focus: 80, cooperation: 75, mood: 'angry', pose: 'attentive' } };
+  const reply = 'tuan | clap | happy | 2 | 2 |';
+  const clapping = await posesAfter('Cả lớp vỗ tay nào.', reply, { students });
+  assert.deepEqual([clapping.chau, clapping.lan], [undefined, 'clap']);
+  assert.deepEqual(await posesAfter('Hôm nay trời đẹp quá.', reply), { tuan: 'clap' });
+});
+
+test('bảo yên lặng thì nhiều nhất một em lên tiếng và không ai còn ồn', async () => {
+  const poses = await posesAfter('Cả lớp trật tự nào.', 'chau | attentive | neutral | 2 | 2 | Suỵt.\nhuy | call_out | happy | 1 | 1 | Vâng ạ!\nothers | laugh | happy | 1 | 1 |');
+  assert.equal(poses.chau, 'attentive: Suỵt.');
+  assert.deepEqual([poses.huy, poses.minh, poses.lan], ['attentive', 'attentive', 'attentive']);
+});
+
+test('dòng others ghi chung chung thì theo việc cả lớp được bảo', async () => {
+  const poses = await posesAfter('Các em chép bài vào vở.', 'ha | head_down | bored | -2 | -1 |\nothers | attentive | neutral | 2 | 1 |');
+  assert.equal(poses.ha, 'head_down');
+  assert.equal(Object.values(poses).filter((pose) => pose === 'write').length, 8);
+});

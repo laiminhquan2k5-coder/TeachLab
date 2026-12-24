@@ -5,9 +5,9 @@ import { activities, groups } from './content/activities.js';
 import { openLesson } from './content/scenarios.js';
 import { element } from './dom.js';
 import { clearHistory, readHistory, saveToHistory } from './history.js';
-import { offlineReply } from './offline.js';
+import { offlineReply, readGesture } from './offline.js';
 import { countVerdicts, describeVerdicts, renderReview, selfRatingLabels, verdictLabels } from './review.js';
-import { addReply, applicableFrameworks, createSession, formatClock, rewindTo, startTurn } from './session.js';
+import { addReply, applicableFrameworks, createSession, describeSilentActions, formatClock, rewindTo, silentAction, startTurn } from './session.js';
 import { canListen, canSpeak, connectMicrophone, findClip, listen, loadClips, mouthLevel, record, speak, stopSpeaking } from './voice.js';
 
 const CHALLENGE_SECONDS = 300;
@@ -196,9 +196,10 @@ function seatStudents() {
   const cards = scenario.students.map(({ id, name, seat: [, row] }) => {
     const bubble = element('p', { className: 'bubble' });
     const bars = { focus: element('i', { className: 'focus' }), cooperation: element('i', { className: 'cooperation' }) };
+    const label = element('small', { ariaHidden: 'true' });
     const plate = element('div', { className: `nameplate ${row === 0 ? '' : 'is-behind'}` },
-      element('b', {}, name), bars.focus, bars.cooperation);
-    studentCards.set(id, { bubble, plate, bars, isInFront: row === 0 });
+      element('b', {}, name), bars.focus, bars.cooperation, label);
+    studentCards.set(id, { bubble, plate, label, bars, isInFront: row === 0 });
     return [bubble, plate];
   });
   byId('students').replaceChildren(...cards.flat());
@@ -216,11 +217,13 @@ function showStudents(states) {
 function placeStudentCards() {
   const { clientWidth } = byId('students');
   for (const [id, { bubble, plate, isInFront }] of studentCards) {
-    const { head, desk, isPresent } = classroom.screenPosition(id);
-    const bubbleY = isInFront ? head.y : head.y - plate.offsetHeight - 4;
+    const { head, desk, isPresent, isAtDesk = true, seatedHead = head } = classroom.screenPosition(id);
+    const bubbleY = isInFront || !isAtDesk ? head.y : head.y - plate.offsetHeight - 4;
     placeWithin(clientWidth, bubble, head.x, Math.max(bubble.offsetHeight + 6, bubbleY));
+    // Em rời bàn thì bong bóng đi theo đầu, còn bảng tên ở lại bàn.
+    const plateHead = isAtDesk ? head : seatedHead;
     if (isInFront) placeWithin(clientWidth, plate, desk.x, desk.y);
-    else placeWithin(clientWidth, plate, head.x, head.y - plate.offsetHeight + 6);
+    else placeWithin(clientWidth, plate, plateHead.x, plateHead.y - plate.offsetHeight + 6);
     bubble.hidden = !isPresent || !bubble.textContent;
     plate.hidden = !isPresent;
   }
@@ -276,7 +279,8 @@ function clearBubblesUnder(newest) {
 function silenceStudents() {
   replyRound += 1;
   stopSpeaking();
-  for (const { bubble } of studentCards.values()) bubble.textContent = '';
+  for (const { bubble, label } of studentCards.values()) bubble.textContent = label.textContent = '';
+  byId('class-actions').textContent = '';
 }
 
 /* Trong lớp */
@@ -347,7 +351,7 @@ async function takeAction(action) {
   setBusy(true);
   hideNote();
   silenceStudents();
-  byId('teacher-line').textContent = action.kind === 'speech' ? `“${action.text}”` : `Bạn ${action.text[0].toLowerCase()}${action.text.slice(1)}`;
+  showTeacherAction(action);
   const prepared = offlineReply(session, action);
   const request = {
     scenarioId: scenario.id,
@@ -366,9 +370,18 @@ async function takeAction(action) {
   for await (const reply of hasAi ? repliesFromAi(request, prepared) : prepared.replies) {
     addReply(session, reply);
     showStudents(session.students);
+    studentCards.get(reply.studentId).label.textContent = silentAction(session, reply) ?? '';
     queueLine(reply);
   }
+  byId('class-actions').textContent = describeSilentActions(session);
   setBusy(false);
+}
+
+// Lời nói để trong ngoặc kép, việc làm viết nghiêng.
+function showTeacherAction({ kind, text }) {
+  const startsWithName = scenario.students.some(({ name }) => text.startsWith(name));
+  const gesture = startsWithName ? text : text[0].toLowerCase() + text.slice(1);
+  byId('teacher-line').replaceChildren(kind === 'speech' ? `“${text}”` : element('i', {}, `Bạn ${gesture}`));
 }
 
 async function* repliesFromAi(request, prepared) {
@@ -571,7 +584,8 @@ byId('speech-form').addEventListener('submit', (event) => {
   const text = byId('speech-input').value.trim().normalize('NFC');
   if (!text) return;
   byId('speech-input').value = '';
-  takeAction({ kind: event.submitter?.value ?? 'speech', text });
+  const kind = event.submitter?.value ?? 'speech';
+  takeAction({ kind, text: kind === 'gesture' ? readGesture(text) : text });
 });
 byId('talk-button').addEventListener('pointerdown', () => (micState === 'blocked' ? connectMic() : startTalking()));
 addEventListener('pointerup', stopTalking);

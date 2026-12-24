@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DESK, DOOR, HALF_WIDTH } from './walk.js';
 
-const HALF_WIDTH = 4;
 const BACK_Z = -5;
 const FRONT_Z = 4.5;
 const HEIGHT = 3.5;
 const PAINT_HEIGHT = 1.12;
 const windowCenters = [-3.75, -1.95, -0.15];
 const WINDOW = { width: 1.35, bottom: 1.12, top: 2.85 };
-const DOOR = { center: -2.3, width: 1.15, top: 2.45 };
+const DOOR_TOP = 2.45;
 
 const bookColors = ['#c0392b', '#e0a030', '#2f7d6d', '#35619b', '#8c5a9e', '#d8653a'];
 const bagColors = ['#35619b', '#c0392b', '#2f7d6d', '#e0a030', '#7a4b9a', '#30405c'];
@@ -104,7 +104,7 @@ function addShell(parts, { lime, paint, trim, floor }) {
 
   const windowOpenings = windowCenters.map((center) => ({ center, ...WINDOW }));
   addSideWall(parts, { lime, paint, trim }, -HALF_WIDTH, windowOpenings);
-  addSideWall(parts, { lime, paint, trim }, HALF_WIDTH, [{ center: DOOR.center, width: DOOR.width, bottom: 0, top: DOOR.top }]);
+  addSideWall(parts, { lime, paint, trim }, HALF_WIDTH, [{ center: DOOR.center, width: DOOR.width, bottom: 0, top: DOOR_TOP }]);
 }
 
 function addSideWall(parts, { lime, paint, trim }, x, openings) {
@@ -151,10 +151,10 @@ function addWindows(parts, { blue, white, metal }) {
 
 function addDoor(parts, { blue, white, metal }) {
   const x = HALF_WIDTH;
-  for (const side of [-0.5, 0.5]) parts.add(box(0.2, DOOR.top, 0.09), white, [x, DOOR.top / 2, DOOR.center + side * (DOOR.width + 0.09)]);
-  parts.add(box(0.2, 0.09, DOOR.width + 0.27), white, [x, DOOR.top, DOOR.center]);
+  for (const side of [-0.5, 0.5]) parts.add(box(0.2, DOOR_TOP, 0.09), white, [x, DOOR_TOP / 2, DOOR.center + side * (DOOR.width + 0.09)]);
+  parts.add(box(0.2, 0.09, DOOR.width + 0.27), white, [x, DOOR_TOP, DOOR.center]);
   const leafZ = DOOR.center + DOOR.width + 0.1;
-  parts.add(box(0.05, DOOR.top - 0.06, DOOR.width - 0.04, 0.015), blue, [x - 0.04, DOOR.top / 2, leafZ]);
+  parts.add(box(0.05, DOOR_TOP - 0.06, DOOR.width - 0.04, 0.015), blue, [x - 0.04, DOOR_TOP / 2, leafZ]);
   for (const [y, height] of [[0.62, 0.8], [1.7, 1.05]]) parts.add(box(0.03, height, DOOR.width - 0.34, 0.012), blue, [x - 0.075, y, leafZ]);
   parts.add(new THREE.SphereGeometry(0.032, 14, 10), metal, [x - 0.1, 1.12, leafZ - 0.46]);
 }
@@ -228,27 +228,32 @@ function addBackWall(parts, paints) {
 function addDesk(parts, paints, x, z, seatOffset, index) {
   const { wood, darkWood, blue, paper } = paints;
   const add = (geometry, material, [px, py, pz], rotation) => parts.add(geometry, material, [x + px, py, z + pz], rotation);
-  add(box(1.26, 0.04, 0.44, 0.014), wood, [0, 0.74, 0]);
-  add(box(1.16, 0.27, 0.022, 0.008), wood, [0, 0.58, 0.18]);
-  add(box(1.12, 0.02, 0.32), darkWood, [0, 0.6, -0.02]);
-  add(box(1.26, 0.035, 0.28, 0.012), wood, [0, 0.43, -0.46]);
-  for (const side of [-0.57, 0.57]) {
+  const width = DESK.halfWidth * 2;
+  const benchCenter = (DESK.benchFront + DESK.benchBack) / 2;
+  add(box(width, 0.04, DESK.front - DESK.back, 0.014), wood, [0, 0.74, 0]);
+  add(box(width - 0.1, 0.27, 0.022, 0.008), wood, [0, 0.58, 0.18]);
+  add(box(width - 0.14, 0.02, 0.32), darkWood, [0, 0.6, -0.02]);
+  add(box(width, 0.035, DESK.benchFront - DESK.benchBack, 0.012), wood, [0, 0.43, benchCenter]);
+  for (const side of [0.06 - DESK.halfWidth, DESK.halfWidth - 0.06]) {
     add(box(0.04, 0.72, 0.04, 0.01), blue, [side, 0.36, 0.17]);
     add(box(0.04, 0.72, 0.04, 0.01), blue, [side, 0.36, -0.17]);
     add(box(0.035, 0.035, 0.6, 0.008), blue, [side, 0.14, -0.16]);
-    add(box(0.04, 0.42, 0.04, 0.01), blue, [side, 0.21, -0.5]);
+    add(box(0.04, 0.42, 0.04, 0.01), blue, [side, 0.21, benchCenter - 0.04]);
   }
   [-seatOffset, seatOffset].forEach((seat, place) => {
     const pick = index * 2 + place;
     const tilt = ((pick % 3) - 1) * 0.07;
     add(box(0.31, 0.014, 0.205), paper, [seat - 0.02, 0.768, 0.02], [0, tilt, 0]);
-    if (pick % 2 === 0) add(box(0.17, 0.028, 0.23, 0.005), paints.color(bookColors[pick % 6]), [seat + 0.235, 0.776, 0], [0, -0.16, 0]);
+    if (pick % 2 === 0) add(box(0.14, 0.028, 0.21, 0.005), paints.color(bookColors[pick % 6]), [seat + 0.21, 0.776, 0], [0, -0.16, 0]);
     else add(box(0.2, 0.04, 0.065, 0.018), paints.color(bagColors[pick % 6]), [seat + 0.02, 0.782, 0.165], [0, 0.1, 0]);
     add(new THREE.CylinderGeometry(0.006, 0.006, 0.15, 6), paints.color('#2b4f8f'), [seat + 0.1, 0.782, 0.06], [Math.PI / 2, 0, 0.7]);
   });
-  const bagSide = index % 2 ? 0.72 : -0.72;
-  add(box(0.18, 0.4, 0.32, 0.06), paints.color(bagColors[(index * 2 + 1) % 6]), [bagSide, 0.2, -0.3], [0, 0, bagSide * 0.12]);
-  add(box(0.05, 0.17, 0.22, 0.02), paints.color(bagColors[(index * 2 + 3) % 6]), [bagSide * 1.13, 0.16, -0.3], [0, 0, bagSide * 0.12]);
+  // Cặp để phía ngoài hoặc dưới ghế để chừa lối đi.
+  const bagSide = Math.sign(x);
+  const bagX = bagSide * (DESK.halfWidth + 0.1);
+  const bagZ = bagSide ? -0.3 : benchCenter;
+  add(box(0.18, 0.38, 0.32, 0.06), paints.color(bagColors[(index * 2 + 1) % 6]), [bagX, 0.2, bagZ], [0, 0, bagSide * 0.09]);
+  add(box(0.05, 0.17, 0.22, 0.02), paints.color(bagColors[(index * 2 + 3) % 6]), [bagX + (bagSide || 1) * 0.09, 0.16, bagZ], [0, 0, bagSide * 0.09]);
 }
 
 function createFan({ white, metal }, x) {
@@ -279,7 +284,10 @@ function createOutside() {
   const corridor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: '#fdf0cf' }));
   corridor.position.set(5.2, 1.6, DOOR.center);
   corridor.rotation.y = -Math.PI / 2;
-  group.add(yard, corridor);
+  const corridorFloor = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 4), new THREE.MeshBasicMaterial({ color: '#d9a273' }));
+  corridorFloor.position.set(HALF_WIDTH + 0.6, 0, DOOR.center);
+  corridorFloor.rotation.x = -Math.PI / 2;
+  group.add(yard, corridor, corridorFloor);
   return group;
 }
 

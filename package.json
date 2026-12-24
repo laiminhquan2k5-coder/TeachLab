@@ -1,0 +1,14 @@
+{
+  "name": "teachlab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js --open",
+    "test": "node --test \"test/*.test.js\"",
+    "vendor": "node scripts/copy-vendor.js"
+  },
+  "devDependencies": {
+    "@pixiv/three-vrm": "3.7.0",
+    "three": "0.188.0"
+  }
+}

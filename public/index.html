@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ULIS TeachLab</title>
+  <meta name="description" content="Lớp học mô phỏng với học sinh AI cho sinh viên sư phạm.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playwrite+VN:wght@400&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/",
+    "@pixiv/three-vrm": "./vendor/three-vrm.module.min.js"
+  } }</script>
+  <script type="module" src="app.js"></script>
+</head>
+<body data-screen="pick">
+  <div id="classroom" aria-hidden="true"></div>
+  <p id="loading" class="loading">Các em đang vào lớp</p>
+  <div id="students" aria-live="polite"></div>
+
+  <section class="sheet" data-for="pick" aria-labelledby="pick-title">
+    <header class="sheet-head">
+      <p class="wordmark">ULIS TeachLab</p>
+      <h1 id="pick-title" tabindex="-1">Đứng lớp thử trước khi đứng lớp thật</h1>
+      <p>Giữ phím Space và nói như đang đứng lớp. Chín học sinh sẽ trả lời bằng giọng nói và cử chỉ.</p>
+    </header>
+    <div class="sheet-body">
+      <h2>Chọn một lớp</h2>
+      <div id="classes" class="classes"></div>
+      <p class="small">Các bài về sinh hoạt lớp, hoạt động Đoàn Đội và ngoại khoá đang được xây dựng.</p>
+      <p id="ai-status" class="small"></p>
+      <details id="key-setup" hidden>
+        <summary>Bật AI trên máy này</summary>
+        <ol>
+          <li>Mở <a href="https://dash.cloudflare.com/?to=/:account/ai/workers-ai" target="_blank" rel="noreferrer">trang Workers AI của Cloudflare</a>, bấm Use REST API.</li>
+          <li>Bấm Create a Workers AI API Token, rồi chép API Token và Account ID về đây.</li>
+        </ol>
+        <form id="key-form">
+          <label>Account ID <input name="accountId" autocomplete="off" required></label>
+          <label>API Token <input name="token" type="password" autocomplete="off" required></label>
+          <p id="key-error" class="error" role="alert"></p>
+          <button type="submit" class="primary">Bật AI</button>
+        </form>
+        <p class="small">Mỗi máy chỉ làm một lần. Khoá lưu trong file khoa-ai.json trên máy này và không được đưa lên GitHub.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="sheet" data-for="prepare" aria-labelledby="prepare-title" hidden>
+    <header class="sheet-head">
+      <button type="button" class="link-button" id="back-to-pick">Chọn lớp khác</button>
+      <h1 id="prepare-title" tabindex="-1"></h1>
+    </header>
+    <div class="sheet-body">
+      <div id="prepare-notes"></div>
+      <form id="enter-form">
+        <fieldset class="choices">
+          <legend>Học sinh gọi bạn là</legend>
+          <label><input type="radio" name="address" value="cô" checked> Cô</label>
+          <label><input type="radio" name="address" value="thầy"> Thầy</label>
+        </fieldset>
+        <fieldset class="choices">
+          <legend>Cách luyện</legend>
+          <label><input type="radio" name="mode" value="practice" checked> Luyện tập, có gợi ý</label>
+          <label><input type="radio" name="mode" value="challenge"> Thử thách, 5 phút</label>
+        </fieldset>
+        <button type="submit" class="primary big">Vào lớp</button>
+        <p class="small">Trình duyệt sẽ hỏi dùng micro, bạn bấm Cho phép nhé.</p>
+      </form>
+      <details id="prepare-rules"></details>
+    </div>
+  </section>
+
+  <section class="class-screen" data-for="class" aria-labelledby="class-title" hidden>
+    <header class="class-bar">
+      <h1 id="class-title" tabindex="-1"></h1>
+      <p id="clock" role="timer"></p>
+      <div class="class-buttons">
+        <button type="button" id="hint-button">Gợi ý</button>
+        <button type="button" id="redo-button">Nói lại</button>
+        <button type="button" id="pause-button">Tạm dừng</button>
+        <button type="button" id="finish-button">Kết thúc buổi</button>
+      </div>
+    </header>
+    <aside class="class-side">
+      <div id="class-board" class="board"></div>
+      <div id="note" class="note" role="status" hidden></div>
+    </aside>
+    <p id="badge" class="badge" hidden></p>
+    <p class="legend"><i class="focus"></i> Tập trung <i class="cooperation"></i> Hợp tác</p>
+    <div class="dock">
+      <button type="button" id="talk-button" class="talk"><b id="talk-label"></b><span id="talk-help"></span></button>
+      <p id="teacher-line" class="teacher-line" aria-live="polite"></p>
+      <form id="speech-form" class="speech-row">
+        <input id="speech-input" aria-label="Gõ lời nói hoặc hành động" placeholder="Hoặc gõ: một câu nói, hay một hành động như “đi xuống cạnh Lan”" maxlength="500" autocomplete="off">
+        <button type="submit" value="speech">Nói câu này</button>
+        <button type="submit" value="gesture">Làm việc này</button>
+      </form>
+      <div id="actions" class="actions"></div>
+    </div>
+  </section>
+
+  <section class="notebook" data-for="reflect" aria-labelledby="reflect-title" hidden>
+    <div class="page">
+      <h1 id="reflect-title" tabindex="-1">Bạn thấy mình xử lý thế nào?</h1>
+      <p>Tự chấm trước khi xem nhận xét. Không ai khác nhìn thấy câu trả lời này.</p>
+      <div id="self-ratings" class="self-ratings"></div>
+    </div>
+  </section>
+
+  <section class="notebook" data-for="review" aria-labelledby="review-title" hidden>
+    <div class="page">
+      <h1 id="review-title" tabindex="-1">Nhận xét buổi luyện</h1>
+      <div id="review-body"></div>
+      <div class="page-actions">
+        <button type="button" class="primary" id="restart-button">Luyện lại từ đầu</button>
+        <button type="button" id="another-button">Chọn lớp khác</button>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

@@ -282,3 +282,14 @@ test('câu nói lúc máy còn đang nghĩ câu trước không bị mất, em �
   const [first, second] = room.log.flatMap(({ kind, event }, index) => (kind === 'event' && event.type === 'utterance' ? [index] : []));
   assert.ok(room.log.slice(first, second).some(({ kind, line }) => kind === 'spoken' && line), 'em chưa đáp câu đầu');
 });
+
+test('AI nghe lại được chữ đúng thì cả lớp phản ứng theo câu đã sửa', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  t.after(() => mock.reset());
+  const { room, waitUntil } = await openRoom('Dạ.');
+  t.after(() => room.stop());
+  mock.method(globalThis, 'fetch', async () => Response.json({ reading: reading(['inquiry']), heard: 'Minh, em kể cô nghe nào.' }));
+  room.teacherSays('Mình em kể câu nghe nào', undefined, ['Mình em kể câu nghe nào']);
+  await waitUntil(() => room.state.utterances.length === 1);
+  assert.equal(room.state.utterances[0].text, 'Minh, em kể cô nghe nào.');
+});

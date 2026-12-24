@@ -88,7 +88,7 @@ Bộ máy bằng mã giữ mọi trạng thái và quyết định kết quả. 
 | Mọi con số điều chỉnh được | `public/engine/config.js` |
 | Tình huống, nguyên nhân, gợi ý | `public/engine/situations.js`, `public/engine/draft-situations.js` |
 | Câu dự phòng và cách hiểu bằng từ khoá | `public/engine/templates.js`, `public/engine/keywords.js` |
-| AI phân loại lời, đóng vai, viết nhận xét | `src/classify.js`, `src/act.js`, `src/review.js` |
+| AI phân loại lời, sửa chữ micro nghe nhầm, đóng vai, viết nhận xét | `src/classify.js`, `src/hearing.js`, `src/act.js`, `src/review.js` |
 | Kiểm duyệt lời AI viết cho học sinh | `public/engine/validator.js` |
 | Tài khoản và buổi luyện, lưu trong `du-lieu` trên máy | `src/accounts.js`, `src/store.js` |
 | Nhân vật, lớp học và tranh minh hoạ | `public/dolls.js`, `public/phong/scene.js`, `public/phong/pictures.js` |

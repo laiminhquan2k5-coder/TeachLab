@@ -1,6 +1,9 @@
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 const harmlessErrors = ['no-speech', 'aborted'];
 const SHORTEST_SPEECH_MS = 300;
+// Người nói hay thả phím trước khi dứt chữ cuối, nên nghe thêm một nhịp.
+const TAIL_MS = 400;
+const MOST_GUESSES = 5;
 const WINDOW_SECONDS = 0.1;
 let playing;
 
@@ -13,26 +16,32 @@ export async function connectMicrophone() {
   for (const track of stream.getTracks()) track.stop();
 }
 
-// heard cho ra toàn bộ lời đã nghe. onWords nhận từng đoạn chữ ngay khi đang nói.
+const keepTail = () => new Promise((resolve) => { setTimeout(resolve, TAIL_MS); });
+
+const guessesFrom = (results) => [...new Set(Array.from({ length: MOST_GUESSES }, (_, rank) =>
+  results.map((alternatives) => (alternatives[rank] ?? alternatives[0]).transcript.trim()).join(' ')))];
+
+// heard cho ra các cách nghe của cùng một câu, chắc nhất đứng đầu. onWords nhận từng đoạn chữ ngay khi đang nói.
 export function listen({ language, onReady, onWords }) {
   const recognition = new Recognition();
   recognition.lang = language === 'en' ? 'en-US' : 'vi-VN';
   recognition.continuous = true;
   recognition.interimResults = true;
+  recognition.maxAlternatives = MOST_GUESSES;
   const heard = new Promise((resolve, reject) => {
-    let words = '';
+    let guesses = [];
     recognition.addEventListener('audiostart', onReady);
     recognition.addEventListener('result', ({ results }) => {
-      words = [...results].map(([best]) => best.transcript.trim()).join(' ');
-      onWords(words);
+      guesses = guessesFrom([...results]);
+      onWords(guesses[0]);
     });
     recognition.addEventListener('error', ({ error }) => {
       if (!harmlessErrors.includes(error)) reject(new Error(error));
     });
-    recognition.addEventListener('end', () => resolve(words));
+    recognition.addEventListener('end', () => resolve(guesses));
   });
   recognition.start();
-  return { stop: () => recognition.stop(), heard };
+  return { stop: () => keepTail().then(() => recognition.stop()), heard };
 }
 
 // heard cho ra đoạn ghi âm để máy chủ chép, hoặc undefined nếu vừa bấm đã thả.
@@ -41,6 +50,7 @@ export function record({ onReady }) {
   return {
     stop: async () => {
       const { recorder } = await opened;
+      await keepTail();
       if (recorder.state === 'recording') recorder.stop();
     },
     heard: opened.then(({ recorded }) => recorded),
@@ -56,7 +66,7 @@ async function openRecorder(onReady) {
     recorder.addEventListener('dataavailable', ({ data }) => chunks.push(data));
     recorder.addEventListener('stop', () => {
       for (const track of stream.getTracks()) track.stop();
-      const isTooShort = performance.now() - startedAt < SHORTEST_SPEECH_MS;
+      const isTooShort = performance.now() - startedAt < SHORTEST_SPEECH_MS + TAIL_MS;
       resolve(isTooShort ? undefined : new Blob(chunks, { type: recorder.mimeType }));
     });
   });

@@ -160,9 +160,12 @@ export function createHud({ scene }) {
     },
     addLine({ who, text, t, isTeacher = false }) {
       const list = byId('transcript-list');
-      list.append(element('li', { className: isTeacher ? 'is-teacher' : '' }, element('time', {}, formatClock(t)), element('b', {}, who), ` ${text}`));
+      const line = element('li', { className: isTeacher ? 'is-teacher' : '' }, element('time', {}, formatClock(t)), element('b', {}, who), ` ${text}`);
+      list.append(line);
       list.parentElement.scrollTop = list.parentElement.scrollHeight;
+      return line;
     },
+    rewriteLine(line, text) { line.lastChild.textContent = ` ${text}`; },
     showCaption(id, name, line) {
       if (!areCaptionsOn) return () => {};
       captions.get(id)?.remove();

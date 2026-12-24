@@ -138,9 +138,9 @@ const mic = createMic({
   hasAi: () => hasAi, isRoomOpen: () => isRoomOpen() && !byId('ask').open,
   onTalkStart() { room.interrupt(); room.setListening(true); hud.showLiveWords(''); },
   onWords: hud.showLiveWords,
-  onHeard(text, audio) {
+  onHeard(guesses, audio) {
     room.setListening(false);
-    if (text) room.teacherSays(text, audio);
+    if (guesses[0]) room.teacherSays(guesses[0], audio, guesses);
     else hud.showLiveWords('Chưa nghe thấy gì. Bạn giữ Space lâu hơn và nói gần micro hơn nhé.');
   },
   onProblem: hud.showLiveWords,

@@ -175,7 +175,8 @@ export function createRoom({ scene, hud, services, onEnd }) {
     if (speakerId === id) dispatch({ type: 'interrupted', studentId: id });
   }
 
-  function teacherSays(text, audio) {
+  // guesses là các cách micro nghe ra câu này, chỉ có khi nói bằng micro.
+  function teacherSays(text, audio, guesses) {
     if (!state || state.ended) return;
     const target = hud.takeTarget();
     const lesson = log;
@@ -183,41 +184,44 @@ export function createRoom({ scene, hud, services, onEnd }) {
     if (!isEarly) interrupt();
     unheard += 1;
     hud.showTeacherLine(text);
-    hud.addLine({ who: 'Bạn', text, t: state.t, isTeacher: true });
+    const line = hud.addLine({ who: 'Bạn', text, t: state.t, isTeacher: true });
     turn = turn.finally(async () => {
       if (isEarly) await queue;
-      if (log === lesson && !state.ended) await hear(text, audio, target);
+      if (log === lesson && !state.ended) await hear({ text, audio, guesses, target, line });
       if (log === lesson) unheard -= 1;
     });
   }
 
-  async function hear(text, audio, target) {
+  async function hear({ text, audio, guesses, target, line }) {
     const lesson = log;
     isThinking = true;
     hud.setThinking(true);
     showListening(text, target);
     // Vừa bấm đến bàn đã nói thì tính là nói khi đã tới nơi.
     while (state.walk) await pause(100);
-    const reading = await understand(text, audio);
+    const { reading, heard } = await understand(text, audio, guesses);
     if (log !== lesson) return;
+    if (heard !== text) {
+      hud.showTeacherLine(heard);
+      hud.rewriteLine(line, heard);
+    }
     isThinking = false;
     hud.setThinking(false);
     canBeatUseAi = true;
-    dispatch({ type: 'utterance', text, reading, audio, target });
+    dispatch({ type: 'utterance', text: heard, reading, audio, target });
     const dots = hideDots;
     queue.finally(() => { if (hideDots === dots) stopWaiting(); });
   }
 
-  async function understand(text, audio) {
-    const byKeywords = () => readByKeywords({ situationId: situation.id, text, teacher: state.teacher });
+  async function understand(text, audio, guesses) {
+    const byKeywords = () => ({ reading: readByKeywords({ situationId: situation.id, text, teacher: state.teacher }), heard: text });
     if (!services.hasAi()) return byKeywords();
     await whenVisible();
     try {
-      const { reading } = await callApi('/api/classify', {
-        situationId: situation.id, address: state.address, text, audio, teacher: state.teacher, objects: state.objects,
+      return await callApi('/api/classify', {
+        situationId: situation.id, address: state.address, text, audio, guesses, teacher: state.teacher, objects: state.objects,
         recent: { teacher: state.utterances.slice(-3).map((past) => past.text), students: log.flatMap(({ event }) => event?.line ?? []).slice(-4) },
       }, { timeoutMs: CONFIG.latency.classifierTimeout });
-      return reading;
     } catch (error) {
       services.reportAiProblem(error);
       return byKeywords();

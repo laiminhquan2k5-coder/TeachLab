@@ -5,6 +5,7 @@ import { actStudent } from './act.js';
 import { classify } from './classify.js';
 import { KeyProblem } from './cloudflare.js';
 import { fastestAnswer } from './patience.js';
+import { hearInTime } from './hearing.js';
 import { reviewMoments } from './review.js';
 import { transcribe } from './transcribe.js';
 
@@ -71,8 +72,9 @@ const routes = {
   },
   '/api/classify': async (body, { AI }) => {
     checkSituation(body);
-    if (!isShortText(body.text)) throw new BadRequest('Lời nói quá dài hoặc trống');
-    return { reading: await fastestAnswer(() => classify(AI, body), CLASSIFY_PATIENCE_MS) };
+    if (![body.text, ...(body.guesses ?? [])].every(isShortText)) throw new BadRequest('Lời nói quá dài hoặc trống');
+    const [reading, heard] = await Promise.all([fastestAnswer(() => classify(AI, body), CLASSIFY_PATIENCE_MS), body.guesses ? hearInTime(AI, body) : body.text]);
+    return { reading, heard };
   },
   '/api/act': async (body, { AI }) => {
     checkSituation(body);

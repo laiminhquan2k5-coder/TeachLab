@@ -64,13 +64,13 @@ export function createMic({ hasAi, isRoomOpen, onTalkStart, onWords, onHeard, on
     try {
       const heard = await talk.heard;
       const audio = isRecording && heard ? await measure(heard) : undefined;
-      const text = isRecording && heard ? (await callApi(`/api/transcribe?situationId=${lesson.situationId}`, heard)).text : heard;
+      const guesses = isRecording ? [heard ? (await callApi(`/api/transcribe?situationId=${lesson.situationId}`, heard)).text : ''] : heard;
       talk = undefined;
       setState('ready');
-      onHeard(text?.normalize('NFC') ?? '', audio);
+      onHeard(guesses.map((guess) => guess.normalize('NFC')).filter(Boolean), audio);
     } catch (error) {
       talk = undefined;
-      onHeard('', undefined);
+      onHeard([], undefined);
       explain(error, isRecording);
     }
   }

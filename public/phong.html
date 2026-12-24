@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phòng luyện | ULIS TeachLab</title>
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="phong.css">
+  <script type="module" src="phong/main.js"></script>
+<script src="fit.js"></script>
+</head>
+<body data-screen="pick">
+  <header class="topbar">
+    <a class="brand" href="index.html"><svg viewBox="0 0 44 34" aria-hidden="true"><path d="M0 11 20 1l20 10-20 10z" fill="#14315E"/><path d="M20 1l20 10-5 2.5L20 6z" fill="#3a5683"/><circle cx="20" cy="9" r="1.6" fill="#fff"/><path d="M8 17l12 6 12-6v9c0 2-5 4-12 4S8 28 8 26z" fill="#2F6FE0"/><rect x="38" y="12" width="3.6" height="16" fill="#F2A623"/><path d="M38 28h3.6l-1.8 5z" fill="#f6d79c"/></svg><b>ULIS <span>TeachLab</span></b></a>
+    <div id="account" class="account"></div>
+  </header>
+
+  <main data-for="pick" class="page">
+    <h1 tabindex="-1">Hôm nay bạn đứng lớp nào?</h1>
+    <p class="sub">Chọn cấp học rồi chọn một tình huống, bạn sẽ xử lý ngay trong một tiết học.</p>
+    <div id="levels" class="levels" role="group" aria-label="Cấp học"></div>
+    <div id="groups" class="groups"></div>
+    <section id="history" class="history" hidden>
+      <h2>Các buổi đã luyện</h2>
+      <div id="history-list"></div>
+      <button type="button" class="remove-account" id="remove-account">Xoá tài khoản</button>
+      <p id="remove-error" class="error" role="alert"></p>
+    </section>
+    <details class="machine" id="machine">
+      <summary aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></summary>
+      <div class="machine-panel">
+      <div>
+        <p id="ai-status" class="light"></p>
+        <details id="key-setup">
+          <summary id="key-summary"></summary>
+          <ol>
+            <li>Mở <a href="https://dash.cloudflare.com/?to=/:account/ai/workers-ai" target="_blank" rel="noreferrer">trang Workers AI của Cloudflare</a>, bấm REST API.</li>
+            <li>Bấm Create a Workers AI API Token, rồi Create API Token. Chép API Token và Account ID về đây.</li>
+          </ol>
+          <form id="key-form">
+            <label>Account ID <input name="accountId" autocomplete="off" required></label>
+            <label>API Token <input name="token" type="password" autocomplete="off" required></label>
+            <p id="key-error" class="error" role="alert"></p>
+            <button type="submit" class="btn gold">Bật AI</button>
+          </form>
+          <p class="small">Mỗi máy chỉ làm một lần. Khoá lưu trong file khoa-ai.json trên máy này và không được đưa lên GitHub.</p>
+        </details>
+      </div>
+      <div>
+        <p id="voice-status" class="light"></p>
+        <progress id="voice-progress" max="100" hidden></progress>
+        <button type="button" class="btn ghost" id="voice-button" hidden>Tải bộ giọng, khoảng 400 MB</button>
+      </div>
+      </div>
+    </details>
+  </main>
+
+  <main data-for="brief" class="page narrow" hidden>
+    <button type="button" class="back" id="back-to-pick">Chọn tình huống khác</button>
+    <div class="brief">
+      <article class="story">
+        <div class="stage"><div id="brief-picture"></div><p id="brief-line" class="bubble"></p></div>
+        <div class="story-text">
+          <h1 id="brief-title" tabindex="-1"></h1>
+          <p id="brief-class" class="meta"></p>
+          <p id="brief-text"></p>
+          <p id="brief-task" class="task"></p>
+          <h2>Tiết học này cần đạt</h2>
+          <ul id="brief-goals" class="goals"></ul>
+        </div>
+      </article>
+      <form id="enter-form" class="card">
+        <fieldset id="language-choice"><legend>Bạn sẽ dạy bằng</legend>
+          <label><input type="radio" name="language" value="vi" checked>Tiếng Việt</label>
+          <label><input type="radio" name="language" value="en">Tiếng Anh</label>
+        </fieldset>
+        <fieldset><legend>Học sinh gọi bạn là</legend>
+          <label><input type="radio" name="address" value="cô" checked>Cô</label>
+          <label><input type="radio" name="address" value="thầy">Thầy</label>
+        </fieldset>
+        <fieldset><legend>Cách luyện</legend>
+          <label><input type="radio" name="mode" value="practice" checked>Luyện tập<small>có gợi ý và chỉ số</small></label>
+          <label><input type="radio" name="mode" value="challenge">Thử thách<small>như lớp thật</small></label>
+        </fieldset>
+        <button type="submit" class="btn gold big">Vào lớp</button>
+        <p class="small">Trình duyệt sẽ hỏi dùng micro, bạn bấm Cho phép nhé.</p>
+      </form>
+    </div>
+  </main>
+
+  <main data-for="room" class="room" hidden>
+    <div id="scene" class="scene"></div>
+    <div id="captions" class="captions" aria-live="polite"></div>
+    <h1 id="room-title" class="sr-only" tabindex="-1"></h1>
+    <header class="room-bar">
+      <p id="time-left" class="time" role="timer"></p>
+      <div class="room-buttons">
+        <button type="button" id="transcript-button" class="plate" aria-expanded="false" aria-controls="transcript">Lời thoại</button>
+        <button type="button" id="stop-button" class="plate">Dừng</button>
+      </div>
+    </header>
+    <aside id="meters" class="meters card" aria-label="Cảm xúc của học sinh"></aside>
+    <aside class="details card" aria-label="Mục tiêu và các bước">
+      <header><h2>Mục tiêu</h2><span id="goal-count" class="goal-count"></span></header>
+      <ul id="room-goals" class="goals"></ul>
+      <section id="steps" class="steps" aria-label="Ba bước xử lý"></section>
+    </aside>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <aside id="transcript" class="transcript card" aria-label="Lời thoại" hidden>
+      <button type="button" id="captions-button" class="captions-button" aria-pressed="true">Hiện lời trên đầu các em</button>
+      <ol id="transcript-list"></ol>
+    </aside>
+    <div class="dock">
+      <button type="button" id="talk-button" class="talk"><span class="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></span><b id="talk-label"></b><small id="talk-help"></small></button>
+      <div class="speech">
+        <p id="teacher-line" class="teacher-line"></p>
+        <p id="hint" class="hint" role="status" hidden></p>
+        <form id="speech-form">
+          <label class="to"><span>Nói với</span><select id="target" aria-label="Nói với"></select></label>
+          <input id="speech-input" aria-label="Gõ lời nói" placeholder="Hoặc gõ ở đây" maxlength="500" autocomplete="off">
+          <button type="submit" class="btn">Nói</button>
+        </form>
+      </div>
+      <div class="moves" id="moves" role="group" aria-label="Di chuyển và ra hiệu"></div>
+      <div class="desks" id="desks" popover aria-label="Chọn bàn để đến"></div>
+    </div>
+  </main>
+
+  <main data-for="end" class="page" hidden>
+    <div id="end"></div>
+    <div class="end-actions">
+      <button type="button" class="btn gold" id="again-button">Luyện lại tình huống này</button>
+      <button type="button" class="btn ghost" id="another-button">Chọn tình huống khác</button>
+      <button type="button" class="btn ghost" id="print-button">In hoặc lưu PDF</button>
+      <button type="button" class="btn ghost" id="log-button">Tải nhật ký buổi luyện</button>
+    </div>
+  </main>
+
+  <dialog id="ask" class="ask card" aria-labelledby="ask-title">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <button class="btn gold" id="ask-no" value="no" autofocus></button>
+      <button class="btn ghost" id="ask-yes" value="yes"></button>
+    </form>
+  </dialog>
+</body>
+</html>

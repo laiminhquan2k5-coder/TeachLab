@@ -1,8 +1,7 @@
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 const harmlessErrors = ['no-speech', 'aborted'];
 const SHORTEST_SPEECH_MS = 300;
-let clips = {};
-let audioContext;
+const WINDOW_SECONDS = 0.1;
 let playing;
 
 /* Nghe giáo viên */
@@ -15,9 +14,9 @@ export async function connectMicrophone() {
 }
 
 // heard cho ra toàn bộ lời đã nghe. onWords nhận từng đoạn chữ ngay khi đang nói.
-export function listen({ onReady, onWords }) {
+export function listen({ language, onReady, onWords }) {
   const recognition = new Recognition();
-  recognition.lang = 'vi-VN';
+  recognition.lang = language === 'en' ? 'en-US' : 'vi-VN';
   recognition.continuous = true;
   recognition.interimResults = true;
   const heard = new Promise((resolve, reject) => {
@@ -66,48 +65,50 @@ async function openRecorder(onReady) {
   return { recorder, recorded };
 }
 
+// Độ to của từng một phần mười giây, tính bằng decibel. Dùng để biết giáo viên có quát không.
+export async function readLoudness(blob) {
+  const context = new AudioContext();
+  try {
+    const sound = await context.decodeAudioData(await blob.arrayBuffer());
+    const samples = sound.getChannelData(0);
+    const size = Math.floor(sound.sampleRate * WINDOW_SECONDS);
+    return Array.from({ length: Math.floor(samples.length / size) }, (_, index) => {
+      const part = samples.subarray(index * size, (index + 1) * size);
+      return 10 * Math.log10(part.reduce((sum, value) => sum + value * value, 0) / size + 1e-9);
+    });
+  } finally {
+    await context.close();
+  }
+}
+
 /* Học sinh nói */
 
-export async function loadClips() {
-  clips = await (await fetch('audio/lines.json')).json();
-}
-
 const vietnameseVoices = () => speechSynthesis.getVoices().filter(({ lang }) => lang.startsWith('vi'));
-
 export const canSpeak = () => vietnameseVoices().length > 0;
 
-export function findClip(studentId, text) {
-  const file = clips[`${studentId}|${text}`];
-  return file && `audio/${file}`;
-}
+const volumes = { mutter: 0.7, whisper: 0.45, loud: 1, shaky: 0.75, sulky: 0.8 };
 
-export const speak = (student, text, url) => (url ? playClip(student.id, url) : readAloud(student, text));
+export const speak = (person, text, { url, voiceStyle }) => (url ? playSound(url, volumes[voiceStyle] ?? 0.9) : readAloud(person, text));
 
-function playClip(studentId, url) {
-  audioContext ??= new AudioContext();
+function playSound(url, volume) {
   const audio = new Audio(url);
-  const analyser = audioContext.createAnalyser();
-  analyser.fftSize = 512;
-  audioContext.createMediaElementSource(audio).connect(analyser).connect(audioContext.destination);
-  const samples = new Uint8Array(analyser.fftSize);
-  return playUntilDone({ studentId, analyser, samples }, (done) => {
-    audio.addEventListener('ended', done);
+  audio.volume = volume;
+  return playUntilDone((done) => {
+    audio.addEventListener('ended', () => { URL.revokeObjectURL(url); done(); });
     audio.addEventListener('error', done);
     audio.play().catch(done);
     return () => audio.pause();
   });
 }
 
-function readAloud({ id: studentId, name, character }, text) {
+function readAloud({ voice, isBoy }, text) {
   const voices = vietnameseVoices();
   if (voices.length === 0) return waitWhileReading(text);
-  const isBoy = character.startsWith('boy');
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.voice = voices.find((voice) => voice.name.includes('NamMinh') === isBoy) ?? voices[0];
+  utterance.voice = voices.find(({ name }) => name.includes('NamMinh') === isBoy) ?? voices[0];
   utterance.lang = 'vi-VN';
-  // Trình duyệt thường chỉ có một giọng nam và một giọng nữ, nên đổi cao độ theo tên cho mỗi em một chất giọng.
-  utterance.pitch = 1.05 + (name.charCodeAt(0) % 5) * 0.09;
-  return playUntilDone({ studentId }, (done) => {
+  utterance.pitch = voice.pitch;
+  return playUntilDone((done) => {
     utterance.addEventListener('end', done);
     utterance.addEventListener('error', done);
     speechSynthesis.speak(utterance);
@@ -116,32 +117,25 @@ function readAloud({ id: studentId, name, character }, text) {
 }
 
 // Không có giọng thì chờ đủ để đọc xong câu, rồi em tiếp theo mới nói.
-const waitWhileReading = (text) => playUntilDone({}, (done) => {
-  const timer = setTimeout(done, 700 + text.length * 45);
+const waitWhileReading = (text) => playUntilDone((done) => {
+  const timer = setTimeout(done, 900 + text.length * 50);
   return () => clearTimeout(timer);
 });
 
-function playUntilDone(voice, start) {
+function playUntilDone(start) {
   return new Promise((resolve) => {
+    const current = {};
     const done = () => {
-      if (playing === voice) playing = undefined;
+      if (playing === current) playing = undefined;
       resolve();
     };
-    playing = voice;
+    playing = current;
     const interrupt = start(done);
-    voice.stop = () => { interrupt(); done(); };
+    current.stop = () => { interrupt(); done(); };
   });
 }
 
+export const isSpeaking = () => playing !== undefined;
 export function stopSpeaking() {
   playing?.stop();
-}
-
-// Độ mở miệng từ 0 đến 1, lấy theo âm lượng thật của đoạn đang phát.
-export function mouthLevel(studentId) {
-  if (playing?.studentId !== studentId) return 0;
-  if (!playing.analyser) return 0.3 + 0.3 * Math.sin(performance.now() / 70);
-  playing.analyser.getByteTimeDomainData(playing.samples);
-  const loudest = playing.samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample - 128)), 0);
-  return Math.min(1, loudest / 60);
 }

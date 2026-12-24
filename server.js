@@ -6,7 +6,9 @@ import { extname, join, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { handleApi } from './src/api.js';
+import { createAccounts } from './src/accounts.js';
 import { checkKey, connectAi, readKey, writeKey } from './src/cloudflare.js';
+import { createStore } from './src/store.js';
 import { createVoiceService } from './src/voice-service.js';
 
 const PORT = 8787;
@@ -19,6 +21,7 @@ const contentTypes = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.mp3': 'audio/mpeg',
+  '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
 };
 
@@ -26,6 +29,7 @@ const savedKey = await readKey();
 const voice = createVoiceService(fileURLToPath(new URL('./giong-noi', import.meta.url)));
 const services = {
   voice,
+  accounts: createAccounts(createStore(fileURLToPath(new URL('./du-lieu', import.meta.url)))),
   AI: savedKey && connectAi(savedKey),
   async turnOnAi(key) {
     await checkKey(key);
@@ -58,7 +62,7 @@ function sendText(response, status, text) {
 async function sendApiAnswer(request, response) {
   const answer = await handleApi(new Request(ADDRESS + request.url, {
     method: request.method,
-    headers: { 'content-type': request.headers['content-type'] ?? '' },
+    headers: { 'content-type': request.headers['content-type'] ?? '', cookie: request.headers.cookie ?? '' },
     body: request.method === 'POST' ? Readable.toWeb(request) : undefined,
     duplex: 'half',
   }), services);
@@ -99,7 +103,7 @@ server.on('error', async (error) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`TeachLab đang chạy tại ${ADDRESS}`);
-  console.log(services.AI ? 'AI đang bật.' : 'Chưa bật AI. Bạn bật ở cuối trang chủ.');
+  console.log(services.AI ? 'AI đang bật.' : 'Chưa bật AI. Bạn bật ở biểu tượng góc dưới bên trái trang chọn tình huống.');
   console.log('Đóng cửa sổ này để tắt.');
   openBrowser();
   voice.openIfDownloaded();

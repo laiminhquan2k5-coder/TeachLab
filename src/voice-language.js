@@ -42,6 +42,8 @@ function readNext(language, wordCost, same, other, changeCost) {
 }
 
 function readingCost(word, startsSentence) {
+  // Viết hoa là trí tuệ nhân tạo, viết thường là "ai" trong "ai đó".
+  if (word === 'AI') return { vi: SURELY_OTHER, en: 0 };
   const letters = word.normalize('NFD');
   if (FOLLOWS_NEIGHBOR.test(letters)) return { vi: 0, en: 0 };
   const hasMark = VIETNAMESE_MARK.test(letters);

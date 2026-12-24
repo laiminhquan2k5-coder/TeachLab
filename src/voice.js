@@ -41,7 +41,7 @@ export async function loadVoiceMaker(folder) {
     for (const [index, part] of parts.entries()) {
       const isLast = index === parts.length - 1;
       const speakable = toSpeakable(part, isLast);
-      const sound = await speak(`<${part.language}>${speakable}</${part.language}>`, style, speed / pitch);
+      const sound = await speak(`<${part.language}>${spellOut(part, speakable)}</${part.language}>`, style, speed / pitch);
       sounds.push(isLast ? sound : cutTail(sound, /[.!?,]$/.test(speakable) ? PUNCTUATION_PAUSE_S : WORD_PAUSE_S));
     }
     return toWav(sounds.flatMap((sound) => [...sound]), Math.round(sampleRate * pitch));
@@ -99,6 +99,9 @@ function toSpeakable({ language, text }, isLast) {
     .trim();
   return isLast && !/[.!?,]$/.test(words) ? `${words}.` : words;
 }
+
+// Để nguyên "AI" thì bộ giọng đọc thành một tiếng.
+const spellOut = ({ language }, words) => (language === 'en' ? words.replace(/\bAI\b\.?/g, 'A.I.') : words);
 
 function toCharacterIds(text, characterIds) {
   return Array.from(text.normalize('NFKD'), (character) => characterIds[character.charCodeAt(0)]).filter((id) => id >= 0);

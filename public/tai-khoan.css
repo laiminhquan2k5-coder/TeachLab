@@ -1,0 +1,25 @@
+.gate { max-width: 1180px; min-height: calc(calc(var(--vh) * 100) - 60px); margin: 0 auto; padding: 28px max(calc(var(--vw) * 3), 16px) 40px; display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(20px, calc(var(--vw) * 4), 56px); align-items: center; }
+#friends { width: 100%; height: min(660px, calc(calc(var(--vh) * 100) - 140px)); border-radius: 40px; box-shadow: var(--near); }
+.gate .card { display: grid; gap: 18px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.gate h1 { font-size: clamp(36px, calc(var(--vw) * 4), 50px); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px; border-radius: 999px; background: #fff; box-shadow: var(--near); }
+.tabs button { min-height: 46px; border: 0; border-radius: 999px; background: none; font: 700 18px var(--display); }
+.tabs [aria-selected="true"] { background: var(--navy); color: #fff; }
+#account-form { display: grid; gap: 16px; }
+#account-form label { display: grid; gap: 6px; font-weight: 800; }
+#account-form input { min-height: 54px; padding: 8px 20px; border: 2px solid var(--line); border-radius: 18px; background: #fff; font-weight: 600; font-size: 17px; transition: border-color .15s, box-shadow .15s; }
+#account-form input:focus { border-color: var(--gold); box-shadow: 0 0 0 5px rgb(242 166 35 / .2); outline: none; }
+#account-form small { font-weight: 600; color: var(--mut); }
+#account-form small.error { font-weight: 700; color: #b3261e; }
+#account-form [aria-invalid="true"] { border-color: #b3261e; }
+.skip { justify-self: center; color: var(--blue); font-weight: 800; text-underline-offset: 4px; }
+@media (max-width: 860px) { .gate { grid-template-columns: 1fr; align-items: start; min-height: 0; } #friends { justify-self: center; width: min(100%, calc(var(--vh) * 44)); height: auto; aspect-ratio: 640 / 540; } }
+@media (min-width: 861px) {
+  .gate { max-width: 1320px; padding-block: 14px; gap: clamp(28px, calc(var(--vw) * 5), 80px); }
+  #friends { height: min(660px, calc(calc(var(--vh) * 100) - 112px)); }
+  .gate .card { gap: clamp(9px, calc(var(--vh) * 2), 18px); }
+  .gate h1 { font-size: clamp(32px, calc(var(--vh) * 6), 50px); }
+  #account-form { gap: clamp(8px, calc(var(--vh) * 1.7), 16px); }
+  #account-form input { min-height: clamp(44px, calc(var(--vh) * 6.8), 54px); }
+}
+.done { padding: 14px 20px; border-radius: 18px; background: #dcf4e8; color: #11663f; font-weight: 800; }

@@ -1,150 +1,128 @@
-import { openLesson, scenarios } from '../public/content/scenarios.js';
-import { readLines, splitLines } from '../public/lines.js';
+import { situations, laterSituations } from '../public/engine/situations.js';
+import { personOf } from '../public/engine/classroom.js';
+import { AccountProblem } from './accounts.js';
+import { actStudent } from './act.js';
+import { classify } from './classify.js';
 import { KeyProblem } from './cloudflare.js';
-import { followTasks, readTasks, silentFollowers } from './context.js';
-import { fastestAnswer, pause } from './patience.js';
-import { feedbackMessages, feedbackSchema, turnMessages } from './prompts.js';
+import { fastestAnswer } from './patience.js';
+import { reviewMoments } from './review.js';
 import { transcribe } from './transcribe.js';
-import { InvalidAnswer, checkAssessment, parseReplyLine } from './validate.js';
 
-const CHAT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
-const MAX_ACTION_LENGTH = 500;
+const MAX_TEXT_LENGTH = 500;
 const MAX_AUDIO_BYTES = 2_000_000;
-const PATIENCE_MS = 3000;
-// AI đoán giọng điệu giáo viên trước, nhờ vậy các em không vui khi bị mỉa mai.
-const TEACHER_TONE = /^\W*gi[oọ]ng\s*\|/iu;
-const FEEDBACK_PATIENCE_MS = 5000;
-const withoutThinking = { chat_template_kwargs: { enable_thinking: false } };
+const MAX_BODY_LENGTH = 500_000;
+const CLASSIFY_PATIENCE_MS = 2500;
+const REVIEW_PATIENCE_MS = 9000;
+
+const COOKIE = 'teachlab';
+const COOKIE_SECONDS = 30 * 86_400;
 
 class BadRequest extends Error {}
 
+const cookie = (token, seconds) => `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
+const withCookie = (body, token, seconds = COOKIE_SECONDS) => Response.json(body, { headers: { 'set-cookie': cookie(token, seconds) } });
+const readToken = (request) => request.headers.get('cookie')?.match(new RegExp(`(?:^|; )${COOKIE}=([\\w-]+)`))?.[1];
+
+async function mustLogIn({ accounts, token }) {
+  const user = await accounts.whoIs(token);
+  if (!user) throw new AccountProblem('Bạn cần đăng nhập.', 401);
+  return user;
+}
+
+const accountRoutes = {
+  '/api/account/me': async (body, { accounts, token }) => ({ user: await accounts.whoIs(token) ?? null }),
+  '/api/account/register': async (body, { accounts }) => ({ user: await accounts.register(body) }),
+  '/api/account/login': async (body, { accounts }) => {
+    const { user, token } = await accounts.login(body);
+    return withCookie({ user }, token);
+  },
+  '/api/account/logout': async (body, { accounts, token }) => {
+    await accounts.logout(token);
+    return withCookie({ user: null }, '', 0);
+  },
+  '/api/account/remove': async (body, services) => {
+    await services.accounts.remove(await mustLogIn(services));
+    return withCookie({ user: null }, '', 0);
+  },
+  '/api/sessions/save': async (body, services) => {
+    await services.accounts.saveSession(await mustLogIn(services), body);
+    return { isSaved: true };
+  },
+  '/api/sessions/list': async (body, services) => ({ sessions: await services.accounts.listSessions(await mustLogIn(services)) }),
+  '/api/sessions/read': async ({ id }, services) => ({ session: await services.accounts.readSession(await mustLogIn(services), id) }),
+};
+
 const routes = {
-  '/api/status': async (request, { AI, voice }) => ({ hasAi: Boolean(AI), voice: voice.status() }),
-  '/api/voice-download': async (request, { voice }) => {
-    voice.startDownload();
-    return voice.status();
-  },
-  '/api/voice': async (request, { voice }) => {
-    const { scenarioId, studentId, text } = await request.json();
-    const student = scenarios[scenarioId]?.students.find(({ id }) => id === studentId);
-    if (!student || typeof text !== 'string' || text.length > MAX_ACTION_LENGTH) throw new BadRequest('Câu cần đọc không hợp lệ');
-    if (voice.status().state !== 'ready') throw new BadRequest('Máy này chưa có bộ giọng');
-    return new Response(await voice.say(text, student.voice), { headers: { 'content-type': 'audio/wav' } });
-  },
-  '/api/key': async (request, { turnOnAi }) => {
-    const { accountId, token } = await request.json();
+  ...accountRoutes,
+  '/api/status': async (body, { AI, voice }) => ({ hasAi: Boolean(AI), voice: voice.status() }),
+  '/api/key': async ({ accountId, token }, { turnOnAi }) => {
     await turnOnAi({ accountId: String(accountId).trim(), token: String(token).trim() });
     return { hasAi: true };
   },
-  '/api/turn': async (request, { AI }) => {
-    const { scenario, body } = await readTurnRequest(request);
-    const { first, rest } = await fastestAnswer(() => firstReply(askForReplies(AI, scenario, body)), PATIENCE_MS);
-    return new Response(jsonLines(first, rest), { headers: { 'content-type': 'application/x-ndjson' } });
+  '/api/voice-download': async (body, { voice }) => {
+    voice.startDownload();
+    return voice.status();
   },
-  '/api/feedback': async (request, { AI }) => {
-    const { scenario, body } = await readTurnRequest(request);
-    const askForFeedback = () => askModel(AI, feedbackMessages(scenario, body), feedbackSchema(scenario));
-    const answer = await fastestAnswer(askForFeedback, FEEDBACK_PATIENCE_MS);
-    return { assessment: checkAssessment(answer, scenario, body.action) };
+  '/api/voice': async ({ situationId, speakerId, text, voiceStyle = 'normal' }, { voice }) => {
+    const speaker = situations[situationId] && personOf(situations[situationId], speakerId);
+    if (!speaker || !isShortText(text)) throw new BadRequest('Câu cần đọc không hợp lệ');
+    if (voice.status().state !== 'ready') throw new BadRequest('Máy này chưa có bộ giọng');
+    return new Response(await voice.say(text, styled(speaker.voice, voiceStyle)), { headers: { 'content-type': 'audio/wav' } });
   },
-  '/api/transcribe': async (request, { AI }) => {
-    const audio = await request.arrayBuffer();
-    if (audio.byteLength === 0 || audio.byteLength > MAX_AUDIO_BYTES) throw new BadRequest('Đoạn ghi âm rỗng hoặc quá dài');
-    return { text: await transcribe(AI, audio, new URL(request.url).searchParams.get('scenarioId')) };
+  '/api/classify': async (body, { AI }) => {
+    checkSituation(body);
+    if (!isShortText(body.text)) throw new BadRequest('Lời nói quá dài hoặc trống');
+    return { reading: await fastestAnswer(() => classify(AI, body), CLASSIFY_PATIENCE_MS) };
+  },
+  '/api/act': async (body, { AI }) => {
+    checkSituation(body);
+    return actStudent(AI, body);
+  },
+  '/api/review': async (body, { AI }) => {
+    checkSituation(body);
+    return { comments: await fastestAnswer(() => reviewMoments(AI, body), REVIEW_PATIENCE_MS) };
   },
 };
-const needsAi = ['/api/turn', '/api/feedback', '/api/transcribe'];
+const needsAi = ['/api/classify', '/api/act', '/api/review', '/api/transcribe'];
 
 export async function handleApi(request, services) {
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
   const route = routes[pathname];
-  if (!route || request.method !== 'POST') return Response.json({ error: 'Không có đường dẫn này' }, { status: 404 });
+  const isListening = pathname === '/api/transcribe';
+  if ((!route && !isListening) || request.method !== 'POST') return Response.json({ error: 'Không có đường dẫn này' }, { status: 404 });
   if (!services.AI && needsAi.includes(pathname)) return Response.json({ error: 'Chưa bật AI' }, { status: 503 });
   try {
-    const answer = await route(request, services);
+    if (isListening) return Response.json({ text: await listenTo(await request.arrayBuffer(), searchParams.get('situationId'), services.AI) });
+    const text = await request.text();
+    if (text.length > MAX_BODY_LENGTH) throw new BadRequest('Nội dung gửi lên quá dài');
+    const answer = await route(text ? JSON.parse(text) : {}, { ...services, token: readToken(request) });
     return answer instanceof Response ? answer : Response.json(answer);
   } catch (error) {
+    if (error instanceof AccountProblem) return Response.json({ error: error.message }, { status: error.status });
     if (error instanceof BadRequest || error instanceof KeyProblem) return Response.json({ error: error.message }, { status: 400 });
     console.error(error);
     return Response.json({ error: 'AI chưa trả lời được' }, { status: 502 });
   }
 }
 
-async function readTurnRequest(request) {
-  const body = await request.json();
-  const scenario = openLesson(body);
-  if (!scenario) throw new BadRequest('Không có tình huống này');
-  if (!['cô', 'thầy'].includes(body.address)) throw new BadRequest('Cách xưng hô không hợp lệ');
-  if (typeof body.action?.text !== 'string' || body.action.text.length > MAX_ACTION_LENGTH) {
-    throw new BadRequest('Lời nói quá dài');
-  }
-  if (!Array.isArray(body.turns)) throw new BadRequest('Thiếu diễn biến buổi học');
-  return { scenario, body };
+async function listenTo(audio, situationId, AI) {
+  checkSituation({ situationId });
+  if (audio.byteLength === 0 || audio.byteLength > MAX_AUDIO_BYTES) throw new BadRequest('Đoạn ghi âm rỗng hoặc quá dài');
+  return transcribe(AI, audio, situationId);
 }
 
-async function firstReply(replies) {
-  const { done, value } = await replies.next();
-  if (done) throw new InvalidAnswer('không em nào phản ứng');
-  return { first: value, rest: replies };
+function checkSituation({ situationId, address = 'cô' }) {
+  if (!situations[situationId] || laterSituations.includes(situationId)) throw new BadRequest('Không có tình huống này');
+  if (!['cô', 'thầy'].includes(address)) throw new BadRequest('Cách xưng hô không hợp lệ');
 }
 
-// Trả ra từng em ngay khi AI viết xong dòng của em đó. Dòng hỏng thì bỏ qua.
-async function* askForReplies(AI, scenario, body) {
-  const stream = await AI.run(CHAT_MODEL, { ...withoutThinking, messages: turnMessages(scenario, body), stream: true, max_completion_tokens: 600 });
-  const tasks = readTasks(scenario, body);
-  let hasSpoken = false;
-  const waiting = new Set(scenario.students.map(({ id }) => id));
-  const staysBehind = scenario.lead.staysWhenClassLeaves && scenario.lead.id;
-  for await (const line of splitLines(modelText(stream))) {
-    if (!line.trim() || TEACHER_TONE.test(line)) continue;
-    try {
-      const reply = parseReplyLine(line, scenario);
-      const isWholeClass = reply.studentId === 'others';
-      for (const studentId of isWholeClass ? [...waiting] : [reply.studentId]) {
-        if (isWholeClass && reply.pose === 'leave' && studentId === staysBehind) continue;
-        if (!waiting.delete(studentId)) continue;
-        const isSilent = isWholeClass || (tasks.isQuiet && hasSpoken);
-        const followed = followTasks({ ...reply, studentId, line: isSilent ? '' : reply.line }, tasks);
-        hasSpoken ||= followed.line !== '';
-        yield followed;
-      }
-    } catch (error) {
-      if (!(error instanceof InvalidAnswer)) throw error;
-      console.warn(error.message);
-    }
-  }
-  if (waiting.size < scenario.students.length) yield* silentFollowers(scenario, body, tasks, waiting);
-}
+const isShortText = (text) => typeof text === 'string' && text.trim() !== '' && text.length <= MAX_TEXT_LENGTH;
 
-async function* modelText(stream) {
-  for await (const event of readLines(stream)) {
-    if (!event.startsWith('data: ') || event.includes('[DONE]')) continue;
-    yield JSON.parse(event.slice('data: '.length)).choices?.[0]?.delta?.content ?? '';
-  }
-}
-
-function jsonLines(first, rest) {
-  const encoder = new TextEncoder();
-  const encode = (reply) => encoder.encode(`${JSON.stringify(reply)}\n`);
-  return new ReadableStream({
-    start: (controller) => controller.enqueue(encode(first)),
-    async pull(controller) {
-      // Kẹt giữa chừng thì kết thúc lượt với những em đã trả lời.
-      const next = await Promise.race([rest.next(), pause(PATIENCE_MS)]);
-      if (!next || next.done) controller.close();
-      else controller.enqueue(encode(next.value));
-    },
-  });
-}
-
-async function askModel(AI, messages, schema) {
-  const result = await AI.run(CHAT_MODEL, {
-    ...withoutThinking,
-    messages,
-    max_completion_tokens: 400,
-    response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } },
-  });
-  const content = result.choices?.[0]?.message?.content ?? result.response;
-  if (typeof content !== 'string') throw new InvalidAnswer('mô hình không trả về nội dung');
-  return JSON.parse(content);
+// Kiểu giọng đổi cao độ và tốc độ quanh giọng riêng của em, mục 15.2.
+const styleChanges = {
+  normal: [1, 1], mutter: [0.98, 1.12], whisper: [1, 1.05], loud: [1.05, 1.05], shaky: [1.02, 0.86], sulky: [0.95, 0.98], cheerful: [1.04, 1.08],
+};
+function styled({ style, pitch, speed }, voiceStyle) {
+  const [pitchChange, speedChange] = styleChanges[voiceStyle] ?? styleChanges.normal;
+  return { style, pitch: pitch * pitchChange, speed: speed * speedChange };
 }

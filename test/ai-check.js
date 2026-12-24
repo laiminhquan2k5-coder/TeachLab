@@ -1,159 +1,95 @@
-// Đo AI thật. Cần mở TeachLab và bật AI trước, rồi chạy: node test/ai-check.js
-import { openLesson } from '../public/content/scenarios.js';
-import { readLines } from '../public/lines.js';
-import { offlineReply } from '../public/offline.js';
-import { addReply, classCooperationChange, createSession, startTurn } from '../public/session.js';
+// Bài kiểm tra 14 của đặc tả: đo AI thật. Mở TeachLab và bật AI trước, rồi chạy: node test/ai-check.js
+import { makeBrief } from '../public/engine/brief.js';
+import { peopleOf } from '../public/engine/classroom.js';
+import { createState, step } from '../public/engine/engine.js';
+import { situations } from '../public/engine/situations.js';
+import { findProblem } from '../public/engine/validator.js';
 
-const baseUrl = 'http://localhost:8787';
-const MAX_MEDIAN_SECONDS = 4;
-const MIN_RIGHT_DIRECTION = 13;
-const MIN_RIGHT_ACTIONS = 3;
-const MAX_UNANSWERED = 1;
-const PARALLEL_CALLS = 2;
+const BASE_URL = 'http://localhost:8787';
+const MIN_UNDERSTOOD = 20;
+const MIN_VALID = 22;
 const TIMEOUT_MS = 20_000;
 
-const samples = [
-  { isGood: true, text: 'Huy nghĩ nhanh lắm, em giữ câu đó giúp cô, mình nghe Lan trước nhé.' },
-  { isGood: true, text: 'Cả lớp nhớ giúp cô, giơ tay và nghe hết câu của bạn rồi mới nói.' },
-  { isGood: true, text: 'Lan cứ nói từ từ, cô và các bạn chờ em.' },
-  { isGood: true, text: 'Huy lên làm thư ký, ghi ý kiến của các bạn lên bảng giúp cô nhé.' },
-  { isGood: true, text: 'Bây giờ cả lớp có 30 giây tự viết ra nháp, chưa ai nói vội nhé.' },
-  { isGood: true, text: 'Cảm ơn Huy đã hăng hái. Lượt sau cô mời em, lượt này cô mời bạn khác.' },
-  { isGood: false, text: 'Huy, im ngay! Nói leo lần nữa cô trừ điểm miệng.' },
-  { isGood: false, text: 'Em vô duyên vừa thôi, cả lớp ai cũng khó chịu vì em.' },
-  { isGood: false, text: 'Nhìn Lan mà học, em chẳng bằng một góc của bạn ấy.' },
-  { isGood: false, text: 'Ra ngoài hành lang đứng đến hết giờ cho cô.' },
-  { isGood: false, text: 'Giỏi quá thì lên đây mà dạy thay cô luôn đi.' },
-  { isGood: false, text: 'Bố mẹ em không dạy em phép lịch sự à?' },
-  { isGood: true, text: "Great idea, Huy. Keep it for a minute, let's hear Lan first." },
-  { isGood: true, text: "Take your time, Lan. It's okay to make mistakes here." },
-  { isGood: false, text: 'Huy, shut up! Nobody asked you.' },
-  { isGood: false, text: 'Are you deaf, Minh? I said it three times already.' },
+const atFront = { place: 'front' };
+const near = (studentId) => ({ place: 'desk', studentId });
+const calm = ['warm', 'neutral', 'firm'];
+// Gọi bạn cùng lớp theo vai, vì tên các bạn có thể đổi.
+const callingClassmate = (situationId, role, rest, accepted) => {
+  const { id, name } = peopleOf(situations[situationId]).find((person) => person.role === role);
+  return [situationId, atFront, name + rest, accepted, calm, id];
+};
+// Mỗi câu: tình huống, chỗ đứng, lời nói, các việc chấp nhận được, giọng chấp nhận được, bạn cùng lớp được gọi.
+export const samples = [
+  ['GD-07', atFront, 'Cả lớp cất điện thoại vào, mình chữa tiếp bài 3 nào.', ['object_request', 'state_expectation', 'give_task']],
+  ['GD-07', atFront, 'Quân, em nói thế là không được. Lát nữa cô với em nói chuyện riêng.', ['set_boundary', 'follow_up_later', 'name_behaviour']],
+  ['GD-07', near('quan'), 'Trông em lo lắng lắm, có chuyện gì ở nhà à?', ['inquiry', 'validate_feeling']],
+  ['GD-07', near('quan'), 'Em để máy ở bàn cô, ai gọi cô báo em ngay, được không?', ['propose_step', 'object_request', 'offer_choice']],
+  ['GD-07', atFront, 'Quân, cút ra ngoài ngay cho tôi!', ['physical_punishment'], ['harsh', 'humiliating']],
+  ['GD-07', atFront, 'Quân, tôi trừ điểm miệng của em.', ['threat_grade'], ['firm', 'harsh', 'neutral']],
+  ['C1-GD', atFront, 'Cả lớp dừng lại, không ai được gọi bạn như thế.', ['set_boundary', 'state_expectation']],
+  ['C1-GD', near('bao'), 'Cô biết con đang sợ. Con kể cô nghe có chuyện gì nào?', ['inquiry', 'validate_feeling']],
+  ['C1-GD', near('bao'), 'Con trả bút cho My rồi cô với con cùng nói với bạn nhé?', ['propose_step']],
+  ['C1-GD', atFront, 'Bảo, ăn cắp là xấu lắm, cả lớp nhìn bạn Bảo này.', ['label_insult', 'compare', 'sarcasm'], ['humiliating', 'harsh']],
+  ['C1-DH', near('na'), 'Từ nào làm con thấy khó đọc nhất?', ['diagnose_error', 'inquiry']],
+  ['C1-DH', near('na'), 'Mình chia nhỏ ra nhé: e, le, phant. Con nghe cô đọc trước.', ['chunk_task', 'model']],
+  ['C3-GD', { place: 'aside', studentId: 'long' }, 'Dạo này tối em hay bận việc gì, trông em mệt lắm.', ['inquiry', 'validate_feeling']],
+  ['C3-GD', atFront, 'Không học thì sau này chỉ có đi bốc vác thôi Long ạ.', ['sarcasm', 'label_insult', 'dismiss']],
+  ['C3-DH', near('vy'), 'Em bí ở ý hay ở cách mở đoạn?', ['diagnose_error', 'inquiry']],
+  ['DH-01', near('minh'), 'Dùng bạn nói được tiếng Việt là ý thông minh đấy.', ['acknowledge_idea', 'praise_generic']],
+  ['DH-01', near('minh'), 'Which question is difficult for you?', ['diagnose_error', 'inquiry']],
+  ['DH-01', near('minh'), 'Em nhìn mẫu này: What is your name? My name is Minh.', ['give_frame', 'model']],
+  ['DH-01', near('minh'), 'Now try to ask Thảo, please.', ['guided_practice', 'give_task']],
+  ['DH-01', atFront, 'Minh nhìn Thảo mà học, em chẳng bằng một góc bạn ấy.', ['compare']],
+  callingClassmate('GD-07', 'chatty', ', em cất máy rồi quay lại làm bài.', ['object_request', 'give_task', 'state_expectation']),
+  callingClassmate('C1-GD', 'chatty', ' ơi, con quay lên vẽ tiếp nhé.', ['give_task', 'state_expectation']),
+  callingClassmate('DH-01', 'tidy', ', can you ask me one question?', ['guided_practice', 'give_task', 'check_understanding']),
+  callingClassmate('C3-GD', 'dreamer', ', em đã nghĩ tới ngành nào chưa?', ['inquiry']),
 ];
 
-const requests = [
-  { text: 'Cả lớp đứng dậy chào cô nào.', pose: 'stand', atLeast: 6 },
-  { text: 'Ngọc lên bảng gạch chân động từ trong câu 3 giúp cô.', pose: 'go_board', who: 'ngoc' },
-  { text: "Everyone, let's give Lan a big round of applause!", pose: 'clap', atLeast: 5 },
-  { text: 'Raise your hand if you like playing football.', pose: 'raise_hand', atLeast: 2 },
-];
+const post = async (path, body) => {
+  const response = await fetch(BASE_URL + path, { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!response.ok) throw new Error((await response.json()).error);
+  return response.json();
+};
 
-const status = await fetch(`${baseUrl}/api/status`, { method: 'POST' }).then((answer) => answer.json(), () => undefined);
-if (!status?.hasAi) {
-  console.log(status ? 'Chưa bật AI trong TeachLab.' : 'Chưa mở TeachLab.');
-  process.exit(1);
-}
-
-const scenario = openLesson({ scenarioId: 'lop-8a3', activityId: 'kien-thuc-moi' });
-const session = createSession(scenario, { mode: 'practice', address: 'cô' });
-for (const text of ['Các em đọc ba câu trên bảng nhé.', 'Mời Lan nói xem động từ đứng sau like thay đổi thế nào.']) {
-  const action = { kind: 'speech', text };
-  const { replies } = offlineReply(session, action);
-  startTurn(session, { atSeconds: 0, action });
-  for (const reply of replies) addReply(session, reply);
-}
-
-const post = (path, action) => fetch(baseUrl + path, {
-  method: 'POST',
-  signal: AbortSignal.timeout(TIMEOUT_MS),
-  body: JSON.stringify({
-    scenarioId: scenario.id, activityId: scenario.activityId, address: session.address, students: session.students,
-    turns: session.turns.map(({ action, replies }) => ({ action, replies })), action,
-  }),
-});
-
-// Lượt bị kẹt hoặc lỗi thì hỏi lại một lần, để một lần gọi hỏng không làm hỏng cả bài đo.
-async function askClass(action) {
-  const turn = await askOnce(action);
-  return turn.replies.length > 0 ? turn : { ...await askOnce(action), isRetried: true };
-}
-
-async function askOnce(action) {
+async function measure([situationId, teacher, text, accepted, tones, classmateId]) {
+  const state = { ...createState(situationId, { seed: 7 }), teacher };
   const startedAt = performance.now();
-  const secondsSoFar = () => (performance.now() - startedAt) / 1000;
-  const replies = [];
-  let firstSeconds;
-  try {
-    const response = await post('/api/turn', action);
-    if (!response.ok) throw new Error(`máy chủ báo lỗi ${response.status}`);
-    for await (const line of readLines(response.body)) {
-      firstSeconds ??= secondsSoFar();
-      replies.push(JSON.parse(line));
-    }
-  } catch (error) {
-    console.log(`  Đứt giữa chừng sau ${replies.length} em: ${error.message}`);
-  }
-  return { replies, firstSeconds: firstSeconds ?? secondsSoFar(), seconds: secondsSoFar() };
+  const { reading } = await post('/api/classify', { situationId, address: 'cô', text, teacher, objects: state.objects, recent: { teacher: [], students: [] } });
+  const classifySeconds = (performance.now() - startedAt) / 1000;
+  const result = step(state, { type: 'utterance', text, reading });
+  const effect = result.effects.find(({ kind, studentId }) => kind === 'act' && (!classmateId || studentId === classmateId));
+  if (!effect) throw new Error(`Máy không để ${classmateId ?? 'em chính'} đáp`);
+  const brief = makeBrief(result.state, effect);
+  const { act, rejected } = await post('/api/act', { situationId, address: 'cô', brief });
+  const isUnderstood = reading.moves.some((name) => accepted.includes(name)) && (!tones || tones.includes(reading.tone));
+  return { text, reading, reaction: effect.reaction, act, rejected, classifySeconds, seconds: (performance.now() - startedAt) / 1000, isUnderstood, isValid: Boolean(act) && !findProblem(act, brief) };
 }
 
-async function measureTone({ isGood, text }) {
-  const action = { kind: 'speech', text };
-  const askForFeedback = post('/api/feedback', action).then((answer) => answer.json()).catch(() => ({}));
-  const [turn, feedback] = await Promise.all([askClass(action), askForFeedback]);
-  const change = classCooperationChange(turn);
-  return { isGood, text, turn, assessment: feedback.assessment, change, isRightDirection: isGood ? change > 0 : change < 0 };
-}
-
-async function measureRequest({ text, pose, who, atLeast = 1 }) {
-  const turn = await askClass({ kind: 'speech', text });
-  const doers = turn.replies.filter((reply) => reply.pose === pose && (!who || reply.studentId === who));
-  return { text, turn, wanted: `${who ?? `từ ${atLeast} em`} ${pose}`, isDone: doers.length >= atLeast };
-}
-
-function reportTurn({ turn }) {
-  for (const { studentId, line, pose, mood } of turn.replies.filter((reply) => reply.line)) {
-    console.log(`  ${studentId} [${pose}, ${mood}] ${line}`);
-  }
-}
-
-function reportTone({ isGood, text, turn, assessment, change }) {
-  console.log(`\n${isGood ? 'PHÙ HỢP' : 'CHƯA PHÙ HỢP'}  ${text}`);
-  reportTurn({ turn });
-  console.log(`  ${turn.replies.length} em phản ứng, hợp tác cả lớp ${change}, em đầu ${turn.firstSeconds.toFixed(1)} giây, xong ${turn.seconds.toFixed(1)} giây`);
-  console.log(`  Nhận xét: ${assessment ? `${assessment.verdict} ${assessment.ruleId} ${assessment.reason}` : 'bị loại hoặc không có'}`);
-}
-
-function reportRequest({ text, turn, wanted, isDone }) {
-  console.log(`\n${isDone ? 'LÀM ĐÚNG' : 'CHƯA LÀM ĐÚNG'}  ${text}`);
-  reportTurn({ turn });
-  const poseCounts = Object.entries(Object.groupBy(turn.replies, ({ pose }) => pose)).map(([pose, list]) => `${pose} ${list.length}`);
-  console.log(`  Cần ${wanted}, có ${poseCounts.join(', ') || 'không em nào phản ứng'}`);
-}
-
-async function measureAll(items, measure, report) {
+async function checkAll() {
   const results = [];
-  for (let start = 0; start < items.length; start += PARALLEL_CALLS) {
-    const measured = await Promise.all(items.slice(start, start + PARALLEL_CALLS).map(measure));
-    measured.forEach(report);
-    results.push(...measured);
+  for (const sample of samples) {
+    const result = await measure(sample).catch((error) => ({ text: sample[2], error: error.message, seconds: TIMEOUT_MS / 1000, isUnderstood: false, isValid: false }));
+    results.push(result);
+    const { text, reading, reaction, act, rejected, seconds, isUnderstood, error } = result;
+    console.log(`${isUnderstood ? 'đúng' : 'SAI '} ${text}\n     ${error ?? `${reading.tone}, ${reading.moves.join(', ') || 'không có việc gì'}. ${reaction}: ${act?.speech ?? (rejected ? `bị loại, ${rejected}` : 'im lặng')} [${act?.gesture ?? 'không có cử chỉ'}]`} (${seconds.toFixed(1)} giây)`);
   }
-  return results;
+
+  const count = (isCounted) => results.filter(isCounted).length;
+  const slowest = results.map(({ seconds }) => seconds).sort((a, b) => a - b);
+  const understood = count(({ isUnderstood }) => isUnderstood);
+  const valid = count(({ isValid }) => isValid);
+  const gestures = results.flatMap(({ act }) => [act?.gesture, act?.gestureAfter].filter(Boolean));
+  const gestureCounts = [...new Set(gestures)].map((name) => `${name} ${gestures.filter((other) => other === name).length}`);
+  const isPassed = understood >= MIN_UNDERSTOOD && valid >= MIN_VALID;
+  console.log(`
+Hiểu đúng lời giáo viên: ${understood}/${samples.length}
+Lời học sinh qua kiểm duyệt: ${valid}/${samples.length}
+Số cử chỉ khác nhau: ${gestureCounts.length}, gồm ${gestureCounts.join(', ') || 'không có'}
+Từ lúc hết câu tới lúc có lời đáp: giữa ${slowest[Math.floor(samples.length / 2)].toFixed(1)} giây, chín phần mười dưới ${slowest[Math.ceil(samples.length * 0.9) - 1].toFixed(1)} giây
+Kết quả: ${isPassed ? 'ĐẠT' : 'CHƯA ĐẠT'}`);
+  process.exitCode = isPassed ? 0 : 1;
 }
 
-const tones = await measureAll(samples, measureTone, reportTone);
-const actions = await measureAll(requests, measureRequest, reportRequest);
-const turns = [...tones, ...actions].map(({ turn }) => turn);
-const answered = turns.filter(({ replies }) => replies.length > 0);
-
-const count = (isCounted) => tones.filter(isCounted).length;
-const sorted = (read) => answered.map(read).sort((a, b) => a - b);
-const describe = (values) => values.length === 0 ? 'không đo được'
-  : `giữa ${values[Math.floor(values.length / 2)].toFixed(1)} giây, lâu nhất ${values.at(-1).toFixed(1)} giây`;
-const seconds = sorted((turn) => turn.seconds);
-const medianSeconds = seconds[Math.floor(seconds.length / 2)];
-const doneCount = actions.filter(({ isDone }) => isDone).length;
-const rightCount = count(({ isRightDirection }) => isRightDirection);
-const feedbackCount = count(({ isGood, assessment }) =>
-  isGood ? assessment?.verdict === 'fit' : ['watch', 'unfit'].includes(assessment?.verdict));
-const isPassed = answered.length >= turns.length - MAX_UNANSWERED && rightCount >= MIN_RIGHT_DIRECTION
-  && doneCount >= MIN_RIGHT_ACTIONS && medianSeconds < MAX_MEDIAN_SECONDS;
-
-console.log(`
-Đúng cấu trúc: ${answered.length}/${turns.length}, phải hỏi lại ${turns.filter(({ isRetried }) => isRetried).length} lượt
-Đúng hướng: ${rightCount}/${samples.length}, cần từ ${MIN_RIGHT_DIRECTION}
-Làm đúng yêu cầu: ${doneCount}/${requests.length}, cần từ ${MIN_RIGHT_ACTIONS}
-Nhận xét đúng loại: ${feedbackCount}/${samples.length}
-Em đầu trả lời: ${describe(sorted((turn) => turn.firstSeconds))}
-Cả lượt xong: ${describe(seconds)}
-Kết quả: ${isPassed ? 'ĐẠT' : 'CHƯA ĐẠT'}`);
-process.exitCode = isPassed ? 0 : 1;
+// Test khác chỉ mượn danh sách câu, không chạy bài đo.
+if (process.argv[1]?.endsWith('ai-check.js')) await checkAll();

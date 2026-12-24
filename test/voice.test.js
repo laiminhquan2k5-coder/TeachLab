@@ -47,6 +47,8 @@ test('câu lẫn hai thứ tiếng được cắt đúng chỗ', () => {
     'Từ interesting nghĩa là gì ạ?': ['vi: Từ', 'en: interesting', 'vi: nghĩa là gì ạ?'],
     'Quá khứ của “go” là “went” ạ.': ['vi: Quá khứ của', 'en: “go”', 'vi: là', 'en: “went”', 'vi: ạ.'],
     'Em like football.': ['vi: Em', 'en: like football.'],
+    'AI viết hay hơn em mà cô.': ['en: AI', 'vi: viết hay hơn em mà cô.'],
+    'Em chỉ dùng AI để tra từ, ai cũng thế.': ['vi: Em chỉ dùng', 'en: AI', 'vi: để tra từ, ai cũng thế.'],
     'Yes, I can. Em làm được ạ.': ['en: Yes, I can.', 'vi: Em làm được ạ.'],
   };
   for (const [sentence, parts] of Object.entries(cases)) assert.deepEqual(split(sentence), parts);

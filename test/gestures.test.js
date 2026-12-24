@@ -257,3 +257,28 @@ test('tên lớp và tên môn luôn vừa bảng', () => {
     assert.ok(boardFontSize(title) * title.length * 0.5 <= 345 && boardFontSize(title) >= 20, title);
   }
 });
+
+test('vừa bấm đến bàn đã nói thì câu đó tính là nói riêng tại bàn', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  t.after(() => mock.reset());
+  const { room, waitUntil } = await openRoom('Dạ.');
+  t.after(() => room.stop());
+  room.walkTo('desk', 'minh');
+  room.teacherSays('Em muốn hỏi bạn câu nào mà chưa biết nói bằng tiếng Anh?');
+  await waitUntil(() => room.state.utterances.length === 1);
+  assert.deepEqual(room.state.teacher, { place: 'desk', studentId: 'minh' });
+  assert.equal(room.state.utterances[0].listeners.isPublic, false);
+});
+
+test('câu nói lúc máy còn đang nghĩ câu trước không bị mất, em đáp câu trước rồi tới câu sau', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  t.after(() => mock.reset());
+  const { room, waitUntil } = await openRoom('Dạ, em nghe rồi ạ.');
+  t.after(() => room.stop());
+  const lines = ['Minh, em kể cô nghe nào.', 'Minh, bài này khó chỗ nào?', 'Minh, cô ngồi đây với em.'];
+  for (const line of lines) room.teacherSays(line);
+  await waitUntil(() => room.state.utterances.length === lines.length);
+  assert.deepEqual(room.state.utterances.map(({ text }) => text), lines);
+  const [first, second] = room.log.flatMap(({ kind, event }, index) => (kind === 'event' && event.type === 'utterance' ? [index] : []));
+  assert.ok(room.log.slice(first, second).some(({ kind, line }) => kind === 'spoken' && line), 'em chưa đáp câu đầu');
+});

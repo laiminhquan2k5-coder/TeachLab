@@ -1,6 +1,7 @@
 // Điều khiển một buổi luyện: đồng hồ, micro, gọi AI, và chuyển kết quả của bộ máy lên màn hình.
 import { callApi, makeVoice } from '../api.js';
 import { makeBrief } from '../engine/brief.js';
+import { whoIsCalled } from '../engine/calling.js';
 import { personOf } from '../engine/classroom.js';
 import { CONFIG } from '../engine/config.js';
 import { createState, step } from '../engine/engine.js';
@@ -32,6 +33,9 @@ export function createRoom({ scene, hud, services, onEnd }) {
   let timer;
   let round = 0;
   let queue = Promise.resolve();
+  // Các câu giáo viên nói được nghe lần lượt, câu nói lúc máy đang nghĩ thì chờ chứ không mất.
+  let turn = Promise.resolve();
+  let unheard = 0;
   let performing = 0;
   let isListening = false;
   let isThinking = false;
@@ -40,6 +44,7 @@ export function createRoom({ scene, hud, services, onEnd }) {
   let speakerId;
   let heldId;
   let hasWarnedNoVoice = false;
+  let hideDots;
   let dice;
 
   const nameOf = (id) => personOf(situation, id).name;
@@ -124,9 +129,16 @@ export function createRoom({ scene, hud, services, onEnd }) {
   }
 
   // Trong lúc chờ AI, em được nói tới đã có phản ứng: ngả người lắng nghe, đang căng thì quay đi.
-  function showListening(target) {
-    const id = personOf(situation, target)?.id ?? state.teacher.studentId ?? situation.students[0].id;
+  function showListening(text, target) {
+    const id = personOf(situation, target)?.id ?? whoIsCalled(situation, text).ids[0] ?? state.teacher.studentId ?? situation.students[0].id;
     showGesture(id, tenseBehaviours.includes(state.students[id]?.behaviour) ? 'look_away' : 'lean_in');
+    stopWaiting();
+    hideDots = hud.showCaption(id, nameOf(id), '...');
+  }
+
+  function stopWaiting() {
+    hideDots?.();
+    hideDots = undefined;
   }
 
   async function say(id, line, voiceStyle, isCurrent) {
@@ -139,6 +151,7 @@ export function createRoom({ scene, hud, services, onEnd }) {
       hasWarnedNoVoice = true;
       hud.notify('Máy này chưa có giọng. Tải bộ giọng ở trang chọn tình huống.');
     }
+    stopWaiting();
     hud.addLine({ who: person.name, text: line, t: state.t });
     const hide = hud.showCaption(id, person.name, line);
     scene.setSpeaking(id, true);
@@ -154,6 +167,7 @@ export function createRoom({ scene, hud, services, onEnd }) {
   function interrupt() {
     round += 1;
     queue = Promise.resolve();
+    stopWaiting();
     if (heldId) showGesture(heldId, undefined);
     if (!isSpeaking()) return;
     stopSpeaking();
@@ -161,20 +175,37 @@ export function createRoom({ scene, hud, services, onEnd }) {
     if (speakerId === id) dispatch({ type: 'interrupted', studentId: id });
   }
 
-  async function teacherSays(text, audio) {
-    if (!state || state.ended || isThinking) return;
+  function teacherSays(text, audio) {
+    if (!state || state.ended) return;
     const target = hud.takeTarget();
-    interrupt();
-    isThinking = true;
-    hud.setThinking(true);
+    const lesson = log;
+    const isEarly = unheard > 0;
+    if (!isEarly) interrupt();
+    unheard += 1;
     hud.showTeacherLine(text);
     hud.addLine({ who: 'Bạn', text, t: state.t, isTeacher: true });
-    showListening(target);
+    turn = turn.finally(async () => {
+      if (isEarly) await queue;
+      if (log === lesson && !state.ended) await hear(text, audio, target);
+      if (log === lesson) unheard -= 1;
+    });
+  }
+
+  async function hear(text, audio, target) {
+    const lesson = log;
+    isThinking = true;
+    hud.setThinking(true);
+    showListening(text, target);
+    // Vừa bấm đến bàn đã nói thì tính là nói khi đã tới nơi.
+    while (state.walk) await pause(100);
     const reading = await understand(text, audio);
+    if (log !== lesson) return;
     isThinking = false;
     hud.setThinking(false);
     canBeatUseAi = true;
     dispatch({ type: 'utterance', text, reading, audio, target });
+    const dots = hideDots;
+    queue.finally(() => { if (hideDots === dots) stopWaiting(); });
   }
 
   async function understand(text, audio) {
@@ -224,6 +255,8 @@ export function createRoom({ scene, hud, services, onEnd }) {
     log = [];
     round += 1;
     queue = Promise.resolve();
+    turn = Promise.resolve();
+    unheard = 0;
     performing = 0;
     isThinking = false;
     canBeatUseAi = false;

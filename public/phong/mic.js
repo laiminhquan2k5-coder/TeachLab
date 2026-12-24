@@ -112,6 +112,6 @@ export function createMic({ hasAi, isRoomOpen, onTalkStart, onWords, onHeard, on
   watchPermission();
 
   return {
-    open(nextLesson) { lesson = nextLesson; hasRecordingFailed = false; baseline = []; if (state !== 'ready') connect(); },
+    open(nextLesson) { lesson = nextLesson; baseline = []; if (state !== 'ready') connect(); },
   };
 }

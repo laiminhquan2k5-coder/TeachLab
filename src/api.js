@@ -10,6 +10,7 @@ const MAX_ACTION_LENGTH = 500;
 const MAX_AUDIO_BYTES = 2_000_000;
 const REMEMBERED_TURNS = 12;
 const PATIENCE_MS = 3000;
+const FEEDBACK_PATIENCE_MS = 5000;
 const withoutThinking = { chat_template_kwargs: { enable_thinking: false } };
 
 class BadRequest extends Error {}
@@ -34,12 +35,13 @@ const routes = {
   },
   '/api/turn': async (request, { AI }) => {
     const { scenario, body } = await readTurnRequest(request);
-    const { first, rest } = await fastestAnswer(() => askForReplies(AI, turnMessages(scenario, body), scenario));
+    const { first, rest } = await fastestAnswer(() => firstReply(askForReplies(AI, turnMessages(scenario, body), scenario)), PATIENCE_MS);
     return new Response(jsonLines(first, rest), { headers: { 'content-type': 'application/x-ndjson' } });
   },
   '/api/feedback': async (request, { AI }) => {
     const { scenario, body } = await readTurnRequest(request);
-    const answer = await askModel(AI, feedbackMessages(scenario, body), feedbackSchema(scenario));
+    const askForFeedback = () => askModel(AI, feedbackMessages(scenario, body), feedbackSchema(scenario));
+    const answer = await fastestAnswer(askForFeedback, FEEDBACK_PATIENCE_MS);
     return { assessment: checkAssessment(answer, scenario, body.action) };
   },
   '/api/transcribe': async (request, { AI }) => {
@@ -87,16 +89,16 @@ const pause = (milliseconds) => new Promise((resolve) => { setTimeout(resolve, m
 
 // Đo ngày 24/12/2026: khoảng một phần tư số lượt AI bị kẹt 13 đến 20 giây.
 // Chờ quá lâu hoặc bị lỗi thì hỏi thêm một lượt, lượt nào trả lời trước thì dùng.
-async function fastestAnswer(ask) {
-  const attempt = async () => {
-    const rest = ask();
-    const { done, value } = await rest.next();
-    if (done) throw new InvalidAnswer('không em nào phản ứng');
-    return { first: value, rest };
-  };
-  const original = attempt();
-  const needsBackup = await Promise.race([original.then(() => false, () => true), pause(PATIENCE_MS).then(() => true)]);
-  return needsBackup ? Promise.any([original, attempt()]) : original;
+async function fastestAnswer(ask, patienceMs) {
+  const original = ask();
+  const needsBackup = await Promise.race([original.then(() => false, () => true), pause(patienceMs).then(() => true)]);
+  return needsBackup ? Promise.any([original, ask()]) : original;
+}
+
+async function firstReply(replies) {
+  const { done, value } = await replies.next();
+  if (done) throw new InvalidAnswer('không em nào phản ứng');
+  return { first: value, rest: replies };
 }
 
 // Trả ra từng em ngay khi AI viết xong dòng của em đó. Dòng hỏng thì bỏ qua.

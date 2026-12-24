@@ -32,7 +32,10 @@ test('đọc một dòng trả lời của AI', () => {
   assert.deepEqual(parseReplyLine('Huy | call_out | happy | +4 | -90 | Thêm -ing ạ! Dễ ợt!', eightGrade), {
     studentId: 'huy', line: 'Thêm -ing ạ! Dễ ợt!', pose: 'call_out', mood: 'happy', focusChange: 4, cooperationChange: -25,
   });
-  assert.equal(parseReplyLine('lan | head_down | hurt | -8 | -8 |', eightGrade).line, '');
+  for (const silent of ['lan | head_down | hurt | -8 | -8 |', 'lan | head_down | hurt | -8 | -8', 'lan | laugh | happy | 1 | 1 | (cười theo Huy)']) {
+    assert.equal(parseReplyLine(silent, eightGrade).line, '');
+  }
+  assert.equal(parseReplyLine('lan | stand | scared | 1 | 1 | Dạ (ngập ngừng) em nghĩ là reading ạ.', eightGrade).line, 'Dạ em nghĩ là reading ạ.');
 });
 
 test('từ chối dòng thiếu phần, học sinh lạ, tư thế lạ và số hỏng', () => {

@@ -22,7 +22,7 @@ async function send(path, body, { content, stuckCalls = 0 } = {}) {
     AI: {
       run: async (model, input) => {
         calls.push({ model, input });
-        if (input.stream && calls.length <= stuckCalls) return new ReadableStream();
+        if (calls.length <= stuckCalls) return input.stream ? new ReadableStream() : new Promise(() => {});
         return input.stream ? streamed(content) : { choices: [{ message: { content } }] };
       },
     },
@@ -119,6 +119,12 @@ test('lượt đầu bị kẹt thì hỏi lại và dùng lượt thứ hai', a
   assert.equal(calls.length, 2);
   assert.equal(answer[0].studentId, 'huy');
   assert.ok(performance.now() - startedAt < 5000);
+});
+
+test('nhận xét bị kẹt thì cũng hỏi lại', async () => {
+  const { answer, calls } = await send('/api/feedback', turnRequest, { content: JSON.stringify(assessment), stuckCalls: 1 });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(answer.assessment, assessment);
 });
 
 test('cho cả lớp ra ngoài thì Đức vẫn ở lại', async () => {

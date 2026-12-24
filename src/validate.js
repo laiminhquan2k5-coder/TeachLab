@@ -18,12 +18,15 @@ function limitChange(value) {
 // Mỗi dòng của AI có dạng: id | pose | mood | đổi tập trung | đổi hợp tác | lời nói
 export function parseReplyLine(text, scenario) {
   const [studentId, pose, mood, focusChange, cooperationChange, ...words] = text.split('|').map((field) => field.trim());
-  check(words.length > 0, `dòng thiếu phần: ${text}`);
+  check(cooperationChange !== undefined, `dòng thiếu phần: ${text}`);
   return checkReply({
     studentId: studentId.toLowerCase(), pose, mood,
-    focusChange: Number(focusChange), cooperationChange: Number(cooperationChange), line: words.join('|'),
+    focusChange: Number(focusChange), cooperationChange: Number(cooperationChange), line: withoutStageDirections(words.join('|')),
   }, scenario);
 }
+
+// AI đôi khi tả cử chỉ trong ngoặc, ví dụ (cười), mà lời nói thì sẽ được đọc thành tiếng.
+const withoutStageDirections = (words) => words.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
 
 export function checkReply({ studentId, line, pose, mood, focusChange, cooperationChange }, scenario) {
   const isKnown = studentId === 'others' || scenario.students.some(({ id }) => id === studentId);

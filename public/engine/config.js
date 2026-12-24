@@ -32,7 +32,7 @@ export const CONFIG = {
   relapse: { min: 10, max: 20, belowE: 55, afterAddressedP: 0.1, sameActionGap: 20 },
   contagion: { up: 25, down: 15, max: 3, whileTeacherAway: 40 },
   repetition: { window: 60, lookBack: 3, sameText: 0.7, factor: 0.2, annoyedS: 3, annoyedR: -2 },
-  turns: { budgetMultiplier: 2, overRapport: -2, overContagionP: 0.5, hardStopMultiplier: 2 },
+  turns: { budgetMultiplier: 2, overRapport: -2, overContagionP: 0.5 },
   goals: { onTask: 45, quiet: 20, crisisFail: 15, calmTension: 40 },
   hints: { minGap: 30, noProgressTurns: 3 },
   reactionShiftP: 0.15,

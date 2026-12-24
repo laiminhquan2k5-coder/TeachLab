@@ -63,6 +63,7 @@ Mỗi nhận xét dẫn đúng điều dành cho cấp học của tình huống
 - Bạn nói gì ngoài kịch bản các em cũng đáp, như hỏi thăm chuyện ăn uống hay bóng đá. Bật AI thì lời đáp đúng ý và tự nhiên hơn nhiều.
 - Góc trên bên trái là mục tiêu và ba bước, góc trên bên phải là cảm xúc của học sinh chính.
 - Chế độ **Luyện tập** có ba bước Nhận diện, Phân tích, Xử lý, chỉ số và gợi ý. Gợi ý chỉ nêu ý định, không viết sẵn câu để nói theo. Chế độ **Thử thách** ẩn những phần đó.
+- Không giới hạn số câu bạn nói, chỉ giới hạn thời gian. Nói quá nhiều thì em bớt tin và lớp dễ ồn hơn.
 - Im lặng cũng là một lựa chọn. Nếu lý do chưa được giải quyết, điện thoại cất rồi vẫn có thể được lấy ra lại.
 
 ## Kịch bản demo khoảng 4 phút, tình huống GD-07
@@ -99,7 +100,7 @@ Tên các chỉ báo CB-001 đến CB-012 đang được viết tóm tắt. Hai 
 
 | Lệnh | Kết quả cần thấy |
 |---|---|
-| `npm test` | `fail 0`, gồm 13 bài kiểm tra bộ máy trong bản đặc tả |
+| `npm test` | `fail 0`, gồm 13 bài kiểm tra bộ máy trong bản đặc tả. Riêng bài 12 khác bản đặc tả: buổi luyện không tự dừng vì nói quá nhiều câu |
 | `node test/ai-check.js` | `Kết quả: ĐẠT`, cần mở TeachLab và bật AI trước |
 | `npm install` rồi `npm run vendor` | Chép lại thư viện vào kho, cần tắt TeachLab trước |
 

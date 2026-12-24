@@ -168,14 +168,19 @@ test('11. GD-07: đứng đâu và gọi tên ai quyết định ai nghe', () =>
   assert.equal(findListeners(desk, { ...unclear, audio: { isShouting: true } }).isPublic, true);
 });
 
-test('12. GD-07: nhắc đi nhắc lại một câu thì mất tác dụng, em khó chịu, rồi buổi học kéo quá lâu', () => mostSeeds((seed) => {
-  const { state, effects } = play('GD-07', seed, Array.from({ length: 20 }, () => [say(['object_request'], { object_request: { object: 'phone', to: 'in_bag' } }), wait(6)]).flat());
+test('12. GD-07: nhắc đi nhắc lại một câu thì mất tác dụng, em khó chịu và bớt tin, nhưng vẫn nói được tới hết giờ', () => mostSeeds((seed) => {
+  const nagging = Array.from({ length: 20 }, () => [say(['object_request'], { object_request: { object: 'phone', to: 'in_bag' } }), wait(6)]).flat();
+  const { state, effects } = play('GD-07', seed, nagging);
   const gains = state.utterances.map(({ before, after }) => after.students.quan.E - before.students.quan.E);
   assert.ok(gains[3] < gains[0]);
   assert.ok(effects.some(({ reaction }) => reaction === 'annoyed'));
   assert.ok(effects.some(({ kind, reason }) => kind === 'hint' && ['budget', 'repeat'].includes(reason)));
-  assert.equal(state.ended?.reason, 'too_long');
-  assert.equal(state.turns, 20);
+  assert.equal(state.ended, undefined);
+  const trustAfter = (turn) => state.utterances[turn - 1].after.students.quan.R;
+  assert.ok(trustAfter(20) < trustAfter(10));
+  const { ended } = play('GD-07', seed, [...nagging, wait(600)]).state;
+  assert.equal(ended.isResolved, false);
+  assert.notEqual(ended.reason, 'too_long');
 }));
 
 test('13. DH-04: cùng một câu hỏi, nói tại bàn thì tin tưởng tăng nhiều hơn và em mới mở lòng', () => {

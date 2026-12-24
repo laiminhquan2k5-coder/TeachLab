@@ -28,7 +28,6 @@ export function findEnding(state) {
   const isCalmEnough = students.every(({ behaviour }) => behaviour !== 'CRISIS' && !(noDefensive && behaviour === 'DEFENSIVE'));
   if (isCalmEnough && goalStatus(state).every(({ isMet }) => isMet)) return { isResolved: true, reason: 'resolved' };
   if (state.t >= timeLimit) return { isResolved: false, reason: 'time' };
-  if (state.turns >= turnBudget(state) * CONFIG.turns.hardStopMultiplier) return { isResolved: false, reason: 'too_long' };
   return undefined;
 }
 
@@ -36,6 +35,7 @@ export const endReasons = {
   resolved: 'Mọi mục tiêu đã đạt ngay trong tiết học.',
   crisis: 'Học sinh mất kiểm soát quá lâu.',
   time: 'Hết giờ học mà chuyện chưa xong.',
+  // Chỉ còn ở các buổi đã lưu từ trước.
   too_long: 'Tình huống kéo quá lâu, cả tiết học bị cuốn vào.',
   stopped: 'Bạn dừng buổi luyện giữa chừng.',
 };

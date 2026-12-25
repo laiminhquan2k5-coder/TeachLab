@@ -1,5 +1,5 @@
 // Biết giáo viên đang gọi tên ai, chắt lọc từ phần đã train và đo trước đây.
-import { peopleOf, plainName } from './classroom.js';
+import { callName, peopleOf, plainName } from './classroom.js';
 
 // \b của JavaScript không hiểu chữ có dấu.
 const words = (list, flags = 'iu') => new RegExp(`(?<!\\p{L})(?:${list})(?!\\p{L})`, flags);
@@ -71,8 +71,8 @@ export function whoIsCalled(situation, text) {
 export function partsOf(situation, text) {
   const said = text.normalize('NFC');
   const hide = (match) => '_'.repeat(match.length);
-  const plain = said.replace(quoted, hide).replace(lookalikes, hide);
   const names = namesIn(situation);
+  const plain = said.replace(quoted, hide).replace(names.lookalikes, (match, wholeName) => wholeName ?? hide(match));
   const parts = [{ ids: [], isClass: false, text: '' }];
   for (const { 0: sentence, index: start } of plain.matchAll(/[^\s.!?…][^.!?…\n]*[.!?…]*/gu)) {
     const cues = [...callsIn(sentence, names), ...classCuesIn(sentence)].sort((a, b) => a.at - b.at);
@@ -94,25 +94,32 @@ const clauseAfter = (after) => after.split(/[,;:]/)[0];
 
 // Phần nghe hay bỏ dấu khi giáo viên nói tiếng Anh, còn người gõ hay bỏ chữ hoa. Hai kiểu đó chỉ tính ở chỗ rõ là đang gọi.
 function namesIn(situation) {
-  const people = peopleOf(situation).map(({ id, name }) => ({ id, name, plain: plainName(name) }));
+  const people = peopleOf(situation).map(({ id, name: whole }) => {
+    const name = callName(whole);
+    const first = whole.slice(0, -name.length).trim();
+    return { id, name, plain: plainName(name), first: `(?:(?:${[first, first.toUpperCase(), first.toLowerCase(), plainName(first), plainName(first).toLowerCase()].join('|')}) )?` };
+  });
   const idOf = new Map();
   for (const { id, plain } of people) idOf.set(plain.toLowerCase(), id);
   for (const { id, name } of people) for (const spelling of spellingsOf(name)) idOf.set(spelling.toLowerCase(), id);
 
-  const full = people.flatMap(({ name }) => spellingsOf(name).flatMap((spelling) => [spelling, spelling.toUpperCase()])).join('|');
-  const lower = people.flatMap(({ name }) => spellingsOf(name)).join('|').toLowerCase();
-  const plain = people.map((person) => person.plain).join('|');
+  const full = people.flatMap(({ name, first }) => spellingsOf(name).flatMap((spelling) => [first + spelling, first + spelling.toUpperCase()])).join('|');
+  const lower = people.flatMap(({ name, first }) => spellingsOf(name).map((spelling) => first + spelling.toLowerCase())).join('|');
+  const plain = people.map((person) => person.first + person.plain).join('|');
   const anyLower = `${lower}|${plain.toLowerCase()}`;
   const name = [
     `(?:${full})(?!\\p{L})`,
     `(?:${plain})(?= ơi|[,.!?…]|$| (?:can|could|will|would|do|did|are|is|what|how|why|please|you|read|stand|come|sit|go|try|tell|stop|open|look|listen|put|and)(?!\\p{L}))`,
-    `(?<=(?:[Mm]ời|[Bb]ạn|[Ee]m) )(?:${plain})(?!\\p{L})`,
+    `(?<=(?<!\\p{L})(?:[Mm]ời|[Bb]ạn|[Ee]m) )(?:${plain})(?!\\p{L})`,
     `(?:${anyLower})(?= ơi)|(?<=^|, )(?:${anyLower})(?=[,.!?…]|$)|(?<=^|[Mm]ời (?:(?:bạn|em) )?)(?:${lower})(?!\\p{L})`,
   ].join('|');
   const friend = `(?:[Bb]ạn|[Ee]m) (?:${name})`;
   const joined = ' (?:và|and|với) ';
   const pattern = `(?<!\\p{L})(?:${friend}(?:(?:, |${joined})(?:${friend}|${name}))*|(?:${name})(?:, (?:${name})|${joined}(?:${friend}|${name}))*)`;
-  return { idOf, pattern: new RegExp(pattern, 'gu') };
+  // "Đăng Khoa học bài đi" là gọi Khoa. "Gia Bảo là bạn các con" vẫn là câu kể nên vẫn che.
+  const wholeNames = peopleOf(situation).map((person) => person.name).join('|');
+  const lookalikesHere = new RegExp(`(?<!\\p{L})(${wholeNames})(?!\\p{L}| (?:là|được)(?!\\p{L}))|${lookalikes.source}`, 'giu');
+  return { idOf, pattern: new RegExp(pattern, 'gu'), lookalikes: lookalikesHere };
 }
 
 // "Thuỳ" và "Thùy" là một tên, hai cách đặt dấu.

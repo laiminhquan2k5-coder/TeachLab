@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { hasOpenCause, isOnTask, situationOf } from './state.js';
+import { speakTo } from './templates.js';
 import { isScary, turnBudget } from './utterance.js';
 
 export const isClassOnTask = (state) =>
@@ -84,7 +85,11 @@ export function hintFor(state, reason) {
   if (state.mode !== 'practice' || state.t - state.lastHintAt < CONFIG.hints.minGap) return [];
   state.lastHintAt = state.t;
   const step = currentStep(state);
-  const text = reasonHints[reason] ?? situationOf(state).guidance[step][0];
+  if (reasonHints[reason]) return [{ kind: 'hint', step, text: reasonHints[reason], reason }];
+  // Lần đầu chỉ hỏi để bạn tự nghĩ, vẫn vướng ở bước đó thì đưa một câu mẫu.
+  const isStillStuck = Boolean(state.hintsGiven[step]);
+  state.hintsGiven[step] = true;
+  const text = speakTo(situationOf(state).guidance[step][isStillStuck ? 1 : 0], state.address);
   return [{ kind: 'hint', step, text, reason }];
 }
 

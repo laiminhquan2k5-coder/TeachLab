@@ -1,7 +1,8 @@
 // Hiểu lời giáo viên bằng từ khoá. Dùng khi AI chậm, lỗi hoặc chưa bật, mục 7.4.
 import { whoIsCalled } from './calling.js';
-import { personOf } from './classroom.js';
+import { callName, personOf } from './classroom.js';
 import { moves as moveTable } from './moves.js';
+import { movesFromLearning } from './learned.js';
 import { situations } from './situations.js';
 import { taskIn } from './tasks.js';
 
@@ -187,15 +188,21 @@ function movesIn(sentence, { learning, isPrivate, isForced }) {
 // "Em nói đi" là mời em nói chuyện, không phải mời đọc bài.
 const invitesToTalk = /(?<!\p{L})(?:em|bạn) (?:cứ )?nói (?:đi|nào|xem)[.!?]*$/iu;
 
-export function readByKeywords({ situationId, text, teacher }) {
-  const { students, causes, learning, objects, self } = situations[situationId];
-  const isPublic = teacher.place === 'front';
+// Với học sinh tiểu học, giáo viên gọi "con" thay cho "em".
+function sayEm(situationId, text) {
   const typed = text.normalize('NFC');
-  // Với học sinh tiểu học, giáo viên gọi "con" thay cho "em".
-  const said = self === 'con' ? typed.replace(/(?<!\p{L}|trẻ )(?:các )?con(?!\p{L})/giu, (word) => word.toLowerCase().replace('con', 'em')) : typed;
-  const { ids: named, isClassToo } = whoIsCalled(situations[situationId], typed);
-  // "Huy đọc câu này nhé" cũng là "em đọc câu này nhé".
-  const spoken = named.reduce((sentence, id) => sentence.replace(new RegExp(`(?<!\\p{L})${personOf(situations[situationId], id).name}(?!\\p{L})`, 'giu'), 'em'), said);
+  return situations[situationId].self === 'con' ? typed.replace(/(?<!\p{L}|trẻ )(?:các )?con(?!\p{L})/giu, (word) => word.toLowerCase().replace('con', 'em')) : typed;
+}
+
+// "Huy đọc câu này nhé" cũng là "em đọc câu này nhé".
+export const plainSpoken = (situationId, text) => whoIsCalled(situations[situationId], text.normalize('NFC')).ids.map((id) => personOf(situations[situationId], id).name).reduce((sentence, name) => sentence.replace(new RegExp(`(?<!\\p{L})(?:${name}|${callName(name)})(?!\\p{L})`, 'giu'), 'em'), sayEm(situationId, text));
+
+export function readByKeywords({ situationId, text, teacher }) {
+  const { students, causes, learning, objects } = situations[situationId];
+  const isPublic = teacher.place === 'front';
+  const said = sayEm(situationId, text);
+  const { ids: named, isClassToo } = whoIsCalled(situations[situationId], text.normalize('NFC'));
+  const spoken = plainSpoken(situationId, text);
   const heard = [...new Set(spoken.split(/(?<=[.!?…])\s+/).flatMap((sentence) => movesIn(sentence, { learning, isPrivate: !isPublic, isForced: isRough(said) })))];
   const found = invitesToTalk.test(spoken.trim()) ? [...new Set([...heard.filter((name) => name !== 'guided_practice'), 'inquiry'])] : heard;
   const isMainNamed = named.some((called) => students.some(({ id }) => id === called));
@@ -205,13 +212,16 @@ export function readByKeywords({ situationId, text, teacher }) {
   const isPhoneAway = putsAway.test(said) && phone.test(said);
   // Bảo riêng bạn khác cất máy thì không phải máy của em chính hay của cả lớp.
   const request = isPhoneAway && !isOnlyToClassmates ? requestFor(objects, said, isToClass || (isPublic && named.length === 0)) : undefined;
-  const moves = tidy([...found, ...(request || (isPhoneAway && isOnlyToClassmates) ? ['object_request'] : [])], learning, isRough(said));
+  const byWords = tidy([...found, ...(request || (isPhoneAway && isOnlyToClassmates) ? ['object_request'] : [])], learning, isRough(said));
+  const learned = movesFromLearning({ text: spoken, isPrivate: !isPublic, hasLesson: Boolean(learning), found: byWords, tone: toneOf(said, byWords) });
+  // Nhận ra đồ vật cần cất là chuyện chắc chắn, phần học không được bỏ.
+  const moves = tidy([...new Set([...learned, ...(byWords.includes('object_request') ? ['object_request'] : [])])], learning, isRough(said));
   return {
     addressee: addresseeFrom(isToClass, named),
     channel_hint: undefined, tone: toneOf(said, moves), moves, object_request: request,
     addresses_cause: causes.filter(({ addressedBy }) => addressedBy.some((name) => moves.includes(name))).map(({ id }) => id),
     exposing: moves.includes('check_understanding') && asksIfClear.test(said) && isPublic && isMainNamed,
-    class_rule_cited: words('nội quy|quy định|rule').test(said), repeats_previous: false, red_flags: [], gist: said, confidence: 0.5, isFallback: true,
+    class_rule_cited: words('nội quy|quy định|rule').test(said), repeats_previous: false, red_flags: [], gist: said, confidence: 0.5, isFallback: true, byWords,
   };
 }
 

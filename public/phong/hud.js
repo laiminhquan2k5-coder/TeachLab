@@ -1,7 +1,7 @@
 // Mọi thứ hiện quanh lớp học: thời gian, ba bước, mục tiêu, chỉ số, gợi ý, phụ đề, lời thoại.
 import { portrait } from '../dolls.js';
 import { element } from '../dom.js';
-import { peopleOf } from '../engine/classroom.js';
+import { callName, peopleOf } from '../engine/classroom.js';
 import { currentStep, goalStatus, stepNames } from '../engine/goals.js';
 import { locationNames } from '../engine/objects.js';
 import { isTeacherAt } from '../engine/state.js';
@@ -10,7 +10,6 @@ import { describeStudent, lookOf } from './scene.js';
 
 const byId = (id) => document.getElementById(id);
 const TEACHER_LINE_SECONDS = 3;
-const stepQuestions = { identify: 'Ai liên quan, chuyện gì đang xảy ra?', analyse: 'Vì sao em làm vậy, em cần gì?' };
 const meterNames = { S: 'Căng thẳng', E: 'Tập trung', R: 'Tin tưởng', U: 'Nắm bài' };
 const levelName = (value) => (value < 35 ? 'thấp' : value < 60 ? 'vừa' : 'cao');
 // Chỗ ngồi nhìn từ bục giảng: ba bàn đơn phía sau, ba bàn đôi phía trước.
@@ -28,21 +27,20 @@ export function createHud({ scene }) {
   const [bar, dock] = ['.room-bar', '.dock'].map((name) => document.querySelector(name));
   let areCaptionsOn = true;
 
-  // Gợi ý và lời bạn vừa nói dùng chung một dòng trên ô gõ, nên mỗi lúc chỉ hiện một thứ.
+  // Gợi ý và lời bạn vừa nói dùng chung một chỗ, nên mỗi lúc chỉ hiện một thứ.
   const hideHint = () => { byId('hint').hidden = true; };
   const isPractice = (state) => state.mode === 'practice';
 
+  // Câu hỏi gợi mở cho từng bước nằm trong thư hướng dẫn, ở đây chỉ cho thấy đang tới đâu để ô mục tiêu gọn.
   function renderSteps(state) {
     const now = currentStep(state);
     const resolveSteps = ['a', 'b', 'c', 'd', 'e'].filter((step) => situation.guidance[step]);
     const isDone = (step) => state.steps[step] !== undefined;
     const item = (title, isPast, isNow) => element('li', { className: isPast ? 'is-done' : isNow ? 'is-now' : '' }, title);
     byId('steps').replaceChildren(
-      element('ol', {}, ...Object.keys(stepQuestions).map((step) => item(stepNames[step], isDone(step), step === now)),
+      element('ol', {}, ...['identify', 'analyse'].map((step) => item(stepNames[step], isDone(step), step === now)),
         item('Xử lý', resolveSteps.every(isDone), resolveSteps.includes(now))),
-      ...(stepQuestions[now] ? [element('p', {}, stepQuestions[now])] : [
-        element('ul', { ariaHidden: 'true' }, ...resolveSteps.map((step) => item('', isDone(step), step === now))),
-        element('p', {}, element('b', {}, stepNames[now]), `, bước ${resolveSteps.indexOf(now) + 1} trên ${resolveSteps.length}`)]));
+      ...(resolveSteps.includes(now) ? [element('ul', { ariaHidden: 'true' }, ...resolveSteps.map((step) => item('', isDone(step), step === now)))] : []));
   }
 
   function renderMeters(state) {
@@ -55,7 +53,7 @@ export function createHud({ scene }) {
       ...Object.entries(values).map(([key, value]) => {
         const bar = element('i', { className: meterTones[key] });
         bar.style.width = `${value}%`;
-        return element('div', { className: 'meter' }, element('span', {}, meterNames[key] ?? 'Ý gây gổ'), element('b', {}, bar), element('small', {}, levelName(value)));
+        return element('div', { className: 'meter' }, element('span', {}, meterNames[key] ?? 'Ý gây gổ'), element('b', {}, bar), element('small', { className: 'sr-only' }, levelName(value)));
       }),
       phone && phone.location !== 'under_desk' && element('p', { className: 'object' }, `Điện thoại ${locationNames[phone.location]}`),
       phone && phone.location === 'under_desk' && element('p', { className: 'object' }, isTeacherAt(state, student.id) ? 'Điện thoại giấu dưới gầm bàn' : 'Điện thoại không thấy đâu'),
@@ -80,7 +78,7 @@ export function createHud({ scene }) {
 
   function renderMoves(state) {
     const { place, studentId } = state.teacher;
-    const { name } = situation.students[0];
+    const name = callName(situation.students[0].name);
     const buttons = place === 'front'
       ? [['desk', 'Đến bàn'], ...(situation.allowsAside ? [['aside', `Mời ${name} ra cửa`]] : []), ['look', 'Ra hiệu']]
       : [['front', 'Về bục giảng'], ['desk', 'Sang bàn khác'], ['look', 'Ra hiệu']];
@@ -117,6 +115,7 @@ export function createHud({ scene }) {
     open(nextSituation, state) {
       situation = nextSituation;
       byId('room-title').textContent = speakTo(situation.title, state.address);
+      byId('room-about').textContent = speakTo(situation.hook, state.address);
       document.body.dataset.mode = state.mode;
       byId('transcript-list').replaceChildren();
       byId('captions').replaceChildren();

@@ -4,8 +4,10 @@ import { mountDefs } from '../dolls.js';
 import { element } from '../dom.js';
 import { goalStatus } from '../engine/goals.js';
 import { createState } from '../engine/engine.js';
+import { ranks } from '../engine/ranks.js';
 import { schoolLevels, situations } from '../engine/situations.js';
 import { speakTo } from '../engine/templates.js';
+import { renderGuide, sessionRules } from './guide.js';
 import { formatClock, createHud } from './hud.js';
 import { createMic } from './mic.js';
 import { levelPicture, openingLine, situationPicture } from './pictures.js';
@@ -35,6 +37,7 @@ function goTo(screen) {
 
 function show(screen) {
   byId('ask').close();
+  byId('guide').close();
   document.body.dataset.screen = screen;
   for (const section of document.querySelectorAll('[data-for]')) section.hidden = section.dataset.for !== screen;
   scrollTo(0, 0);
@@ -131,20 +134,40 @@ const room = createRoom({
   scene, hud, onEnd: showEnd,
   services: {
     hasAi: () => hasAi, hasVoiceMaker: () => hasVoiceMaker,
-    reportAiProblem(error) { console.warn(error); hud.notify('AI chưa trả lời được, lượt này học sinh dùng câu có sẵn.'); },
+    // Lớp học vẫn diễn ra bình thường, nên chỉ ghi lại cho người bảo trì, không báo trong lớp.
+    reportAiProblem: (error) => console.warn('AI chưa trả lời được', error),
   },
 });
 const mic = createMic({
-  hasAi: () => hasAi, isRoomOpen: () => isRoomOpen() && !byId('ask').open,
+  hasAi: () => hasAi, isRoomOpen: () => isRoomOpen() && !byId('ask').open && !byId('guide').open,
   onTalkStart() { room.interrupt(); room.setListening(true); hud.showLiveWords(''); },
   onWords: hud.showLiveWords,
   onHeard(guesses, audio) {
-    room.setListening(false);
+    room.setListening(mic.isTalking());
     if (guesses[0]) room.teacherSays(guesses[0], audio, guesses);
-    else hud.showLiveWords('Chưa nghe thấy gì. Bạn giữ Space lâu hơn và nói gần micro hơn nhé.');
+    else hud.showLiveWords('Chưa nghe thấy gì. Bạn nói lâu hơn một chút và gần micro hơn nhé.');
   },
   onProblem: hud.showLiveWords,
 });
+
+// Cách nói bạn chọn được nhớ trên máy này cho các buổi sau.
+const TALK_MODE_KEY = 'teachlab-talk-mode';
+
+function chooseTalkMode() {
+  const { value } = byId('talk-modes').elements.talkMode;
+  localStorage.setItem(TALK_MODE_KEY, value);
+  mic.setHoldOnly(value === 'hold');
+}
+
+// Luyện tập thì lớp dừng lại chờ bạn đọc thư, Thử thách thì đồng hồ vẫn chạy.
+function openGuide() {
+  mic.close();
+  room.setPaused(room.state.mode === 'practice');
+  byId('guide-content').replaceChildren(...renderGuide(room.state));
+  byId('guide').showModal();
+  byId('guide-content').scrollTop = 0;
+  byId('guide-content').focus();
+}
 
 function enterRoom() {
   goTo('room');
@@ -164,6 +187,7 @@ function openReview(record, log) {
 }
 
 async function showEnd(result) {
+  mic.close();
   const id = crypto.randomUUID();
   const moments = findMoments(result);
   openReview(makeRecord(result, moments, id), result.log);
@@ -178,7 +202,7 @@ async function showEnd(result) {
     save(finished.record);
   } catch (error) {
     console.warn(error);
-    waiting.textContent = 'AI chưa viết được nhận xét chi tiết. Các chỉ báo dưới đây vẫn đúng.';
+    waiting.remove();
   }
 }
 
@@ -192,10 +216,10 @@ async function renderHistory() {
   const { sessions } = await callApi('/api/sessions/list');
   byId('history-list').replaceChildren(...(sessions.length === 0
     ? [element('p', { className: 'small' }, 'Chưa có buổi nào. Xong buổi đầu tiên, bạn sẽ xem lại được ở đây.')]
-    : sessions.map(({ id, title, startedAt, isResolved, turns, seconds }) =>
+    : sessions.map(({ id, title, startedAt, isResolved, turns, seconds, rank }) =>
       element('button', { type: 'button', className: 'past', onclick: () => openPast(id) },
         element('b', {}, title), element('span', {}, new Date(startedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })),
-        element('span', {}, `${turns} lượt, ${formatClock(seconds)}`), element('em', { className: isResolved ? 'is-resolved' : '' }, isResolved ? 'Đã giải quyết' : 'Chưa giải quyết')))));
+        element('span', {}, `${turns} lượt, ${formatClock(seconds)}`), element('em', { className: isResolved ? 'is-resolved' : '' }, rank ? `Cấp ${rank}, ${ranks[rank - 1].name.toLowerCase()}` : isResolved ? 'Đã giải quyết' : 'Chưa giải quyết')))));
 }
 
 async function openPast(id) {
@@ -267,6 +291,11 @@ byId('another-button').addEventListener('click', () => goTo('pick'));
 byId('print-button').addEventListener('click', () => print());
 byId('log-button').addEventListener('click', downloadLog);
 byId('stop-button').addEventListener('click', () => room.stop());
+byId('talk-modes').addEventListener('change', () => { chooseTalkMode(); byId('talk-modes').hidePopover(); });
+byId('guide-button').addEventListener('click', openGuide);
+byId('guide-close').addEventListener('click', () => byId('guide').close());
+byId('guide').addEventListener('click', ({ target }) => { if (target === byId('guide')) byId('guide').close(); });
+byId('guide').addEventListener('close', () => room.setPaused(false));
 byId('remove-account').addEventListener('click', removeAccount);
 byId('moves').addEventListener('click', ({ target }) => { 
   if (target.value === 'look') room.look(room.state.teacher.studentId ?? hud.chosenPerson());
@@ -307,6 +336,9 @@ byId('voice-button').addEventListener('click', async () => showVoiceStatus(await
 
 // Tải lại trang giữa chừng thì về trang chọn tình huống, nên lịch sử cũng lùi về mục đầu.
 if (history.state) history.back();
+byId('session-rules').replaceChildren(...sessionRules.map((rule) => element('li', {}, rule)));
+byId('talk-modes').elements.talkMode.value = localStorage.getItem(TALK_MODE_KEY) ?? 'toggle';
+chooseTalkMode();
 renderLevels();
 chooseLevel(FIRST_LEVEL);
 const [status, person] = await Promise.all([callApi('/api/status'), readUser()]);

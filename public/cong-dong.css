@@ -1,0 +1,71 @@
+/* Trang này cuộn dọc, còn home.css khoá cuộn vì trang chủ lật ngang. */
+html, body { height: auto; overflow: visible; }
+body { overflow-x: clip; }
+.topbar { position: sticky; }
+.topbar nav, main .in, footer .in { max-width: min(1240px, calc(var(--vw) * 92)); }
+main .band { padding-block: clamp(36px, calc(var(--vh) * 8), 76px); }
+h2.big { font-size: clamp(26px, calc(var(--vw) * 3.2), 42px); }
+
+.community { background: linear-gradient(160deg, #ffffff 0%, #eef4ff 45%, #d4e4ff 100%); }
+.community .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(28px, calc(var(--vw) * 4), 64px); align-items: center; }
+.community h1 { font-size: clamp(36px, calc(var(--vw) * 4.4), 60px); text-wrap: balance; }
+.friends { display: block; width: min(100%, 440px); margin-top: 24px; }
+.groups { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.group { display: grid; justify-items: center; align-content: start; gap: 16px; padding: 22px 20px; border-radius: 26px; background: #fff; box-shadow: 0 14px 30px rgb(20 49 94 / .14); }
+.group h2 { display: flex; align-items: center; gap: 8px; font-size: 20px; line-height: 1.2; white-space: nowrap; }
+.group h2 svg { flex: none; width: 30px; height: 30px; }
+.qr { display: grid; place-items: center; width: min(100%, 210px); aspect-ratio: 1; border: 2px dashed #a9c0ea; border-radius: 20px; background: var(--soft); color: var(--mut); font-weight: 600; }
+.qr:has(img) { overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.qr img { width: 100%; height: 100%; padding: 8px; object-fit: contain; }
+
+.practice .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(28px, calc(var(--vw) * 4), 64px); align-items: center; }
+.ticket { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 28px 32px; border: 2px solid var(--gold); border-radius: 26px; background: #fffaf0; }
+.ticket h3 { font-size: 24px; }
+.ticket .price { display: grid; justify-items: end; gap: 6px; }
+.ticket strong { font-size: clamp(36px, calc(var(--vw) * 4), 52px); }
+.off { padding: 2px 12px; border-radius: 999px; background: var(--gold); color: var(--navy); font-weight: 800; font-size: 14px; }
+.price strong { font-family: "Baloo 2", Nunito, system-ui, sans-serif; line-height: 1.1; color: var(--navy); white-space: nowrap; }
+
+.training { background: var(--soft); }
+.offers { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); gap: 18px; margin-top: 28px; }
+.offer { display: grid; grid-template-rows: auto 1fr auto; gap: 18px; padding: 24px 26px; border: 1px solid var(--line); border-radius: 26px; background: #fff; }
+.offer h3 { font-size: 20px; }
+.offer > svg { align-self: center; width: min(100%, 210px); }
+.offer > .price strong { font-size: 25px; }
+.classes { display: grid; grid-template: 1fr auto auto / repeat(3, minmax(0, 1fr)); grid-row: span 2; gap: 4px 24px; margin: 0; padding: 0; list-style: none; }
+.classes li { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.classes .price { display: flex; flex-wrap: wrap; align-items: baseline; align-content: end; gap: 0 6px; }
+.classes strong { font-size: 25px; }
+.seats { display: grid; grid-template-columns: repeat(6, 1fr); align-content: end; gap: 5px; max-width: 190px; margin-bottom: 12px; }
+.seats i { aspect-ratio: 1; background: radial-gradient(circle at 50% 28%, var(--blue) 25%, transparent 27%), radial-gradient(ellipse 46% 42% at 50% 100%, var(--blue) 97%, transparent); }
+
+.exam .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: clamp(24px, calc(var(--vw) * 4), 56px); align-items: center; }
+.exam dl { display: grid; gap: 14px; margin: 0; }
+.exam dl > div { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 18px 26px; border-radius: 20px; background: rgb(255 255 255 / .1); }
+.exam dt { font-size: 17px; }
+.exam dd { flex: none; margin: 0; color: #ffc531; font: 800 clamp(26px, calc(var(--vw) * 2.8), 36px)/1.1 "Baloo 2", Nunito, system-ui, sans-serif; white-space: nowrap; }
+
+footer.band { padding-block: 26px !important; background: var(--navy); color: #c3d6ff; }
+footer .in > div { display: grid; }
+footer b { color: #fff; }
+
+@media (max-width: 960px) {
+  .community .in, .practice .in, .offers, .exam .in { grid-template-columns: minmax(0, 1fr); }
+  .friends { display: none; }
+  .offer > svg { justify-self: center; }
+}
+@media (max-width: 640px) {
+  .groups { gap: 12px; }
+  .group { padding: 18px 12px; gap: 12px; }
+  .group h2 { font-size: 16px; gap: 6px; }
+  .group h2 svg { width: 24px; height: 24px; }
+  .group .btn { padding: 0 18px; }
+  .ticket { padding: 22px 20px; }
+  .ticket h3 { font-size: 20px; }
+  .offer { padding: 20px; }
+  .classes { grid-template: none / minmax(0, 1fr); gap: 0; }
+  .classes li { grid-row: auto; grid-template: "seats name" auto "seats price" auto / 96px 1fr; align-items: center; column-gap: 18px; padding-block: 14px; }
+  .classes li + li { border-top: 1px solid var(--line); }
+  .seats { grid-row: span 2; gap: 4px; margin: 0; }
+  .exam dl > div { flex-wrap: wrap; padding: 16px 20px; }
+}

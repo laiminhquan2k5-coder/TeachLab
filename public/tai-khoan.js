@@ -48,7 +48,7 @@ function drawFriends() {
 
 // Giữ lại email vừa đăng ký, chỉ để trống mật khẩu.
 function askToLogIn({ password }) {
-  doneMessage = 'Đăng ký thành công! Bạn đăng nhập để vào lớp nhé.';
+  doneMessage = 'Đăng ký thành công! Bạn đăng nhập để vào phòng luyện nhé.';
   password.value = '';
   location.hash = 'dang-nhap';
   password.focus();

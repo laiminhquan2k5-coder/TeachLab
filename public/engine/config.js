@@ -34,6 +34,9 @@ export const CONFIG = {
   repetition: { window: 60, lookBack: 3, sameText: 0.7, factor: 0.2, annoyedS: 3, annoyedR: -2 },
   turns: { budgetMultiplier: 2, overRapport: -2, overContagionP: 0.5 },
   goals: { onTask: 45, quiet: 20, crisisFail: 15, calmTension: 40 },
+  // Mỗi lượt nói gọn trong 10 tới 20 giây, quá thì micro tự gửi câu đã nghe.
+  // Người nói hay thả phím trước khi dứt chữ cuối, nên nghe thêm tailMs. Bấm ngắn hơn tapMs là bật tắt micro, giữ lâu hơn là nói tới khi thả.
+  talk: { wrapUpSeconds: 10, maxSeconds: 20, tailMs: 400, tapMs: 350 },
   hints: { minGap: 30, noProgressTurns: 3 },
   reactionShiftP: 0.15,
   latency: { classifierTimeout: 4000, actorTimeout: 6000 },

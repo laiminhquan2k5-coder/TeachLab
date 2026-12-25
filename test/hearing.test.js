@@ -41,12 +41,13 @@ test('AI viết lại, làm mềm câu mắng, thêm bớt chữ không hay xoá
   for (const [text, heard] of Object.entries(pairs)) assert.equal(repair(text, heard), text);
 });
 
-test('trình duyệt đưa nhiều cách nghe thì giữ đủ, và nghe thêm một nhịp sau khi thả phím', async (t) => {
+test('trình duyệt đưa nhiều cách nghe thì giữ đủ, trả kết quả chậm thì dùng luôn chữ đã nghe', async (t) => {
   let recognition;
   class Recognition extends EventTarget {
     constructor() { super(); recognition = this; }
     start() {}
-    stop() { this.isStopped = true; this.dispatchEvent(new Event('end')); }
+    stop() {}
+    abort() { this.isAborted = true; }
   }
   globalThis.window = { SpeechRecognition: Recognition };
   const { listen } = await import('../public/voice.js');
@@ -57,11 +58,11 @@ test('trình duyệt đưa nhiều cách nghe thì giữ đủ, và nghe thêm m
   const guess = (transcript) => ({ transcript });
   const results = [[guess('Cả lớp cất điện thoại đi'), guess('Cả lớp cấp điện thoại đi')], [guess(' 15 tiết bài 3'), guess(' mình làm tiếp bài 3'), guess(' mười lăm tiết bài 3')]];
   recognition.dispatchEvent(Object.assign(new Event('result'), { results }));
-  const stopped = stop();
+  stop();
+  mock.timers.tick(1100);
+  assert.equal(recognition.isAborted, undefined);
   mock.timers.tick(200);
-  assert.equal(recognition.isStopped, undefined);
-  mock.timers.tick(200);
-  await stopped;
+  assert.equal(recognition.isAborted, true);
   assert.deepEqual(await heard, ['Cả lớp cất điện thoại đi 15 tiết bài 3', 'Cả lớp cấp điện thoại đi mình làm tiếp bài 3', 'Cả lớp cất điện thoại đi mười lăm tiết bài 3']);
   assert.deepEqual(live, ['Cả lớp cất điện thoại đi 15 tiết bài 3']);
 });

@@ -1,12 +1,12 @@
 import { clay as g, doll, mountDefs, place, portrait as head } from './dolls.js';
 
 const P=[
- {n:'Lan',skin:'#f4c9a4',hair:'#5a3220',long:true,lash:true,skirt:true,scarf:true,pose:'raise'},
- {n:'Nam',skin:'#e9b48a',hair:'#2a1b14',scarf:true,pose:'phone',mood:'worried',look:-3},
- {n:'Huy',skin:'#f0c098',hair:'#3d2418',scarf:true,look:-5},
- {n:'Minh',skin:'#e2ae86',hair:'#24170f',scarf:true},
- {n:'Thảo',skin:'#f5cfae',hair:'#6b3a22',long:true,lash:true,skirt:true,scarf:true},
- {n:'Khoa',skin:'#d9a47c',hair:'#1a120c',scarf:true,bottom:'#33476f'}];
+ {n:'Ngọc Lan',skin:'#f4c9a4',hair:'#5a3220',long:true,lash:true,skirt:true,scarf:true,pose:'raise'},
+ {n:'Hoài Nam',skin:'#e9b48a',hair:'#2a1b14',scarf:true,pose:'phone',mood:'worried',look:-3},
+ {n:'Gia Huy',skin:'#f0c098',hair:'#3d2418',scarf:true,look:-5},
+ {n:'Nhật Minh',skin:'#e2ae86',hair:'#24170f',scarf:true},
+ {n:'Phương Thảo',skin:'#f5cfae',hair:'#6b3a22',long:true,lash:true,skirt:true,scarf:true},
+ {n:'Đăng Khoa',skin:'#d9a47c',hair:'#1a120c',scarf:true,bottom:'#33476f'}];
 const T2={skin:'#e9b48a',hair:'#22160f',top:'#dbe8fb',bottom:'#24365e',shoe:'#3a2a20',tie:true,glasses:true,pose:'',look:4};
 const T={skin:'#f3c7a2',hair:'#3b2116',bun:true,lash:true,aodai:true,top:'#8fbaf5',pose:'book',earring:true};
 document.getElementById('cast').innerHTML=place(T,130,520,1.02,'bob',0)+place(P[2],548,520,.74,'bob',.9)+place(P[1],440,520,.74,'bob',.4)+place(P[0],330,520,.74,'bob',1.3);
@@ -38,19 +38,19 @@ document.querySelectorAll('.stage .wave').forEach(wv=>wv.innerHTML=Array.from({l
   t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const k=(n+1)%2;tabs[k].focus();tabs[k].click()}})});
  window.tlScene=show;}
 const S=[
- ['Chuẩn bị','Chọn tình huống giảng dạy hoặc chủ nhiệm, khối lớp và chế độ luyện.','<rect x="30" y="14" width="110" height="74" rx="14" fill="#2F6FE0" opacity=".14"/><rect x="44" y="28" width="60" height="8" rx="4" fill="#2F6FE0"/><rect x="44" y="46" width="80" height="6" rx="3" fill="#9db7e8"/><rect x="44" y="60" width="70" height="6" rx="3" fill="#9db7e8"/><circle cx="150" cy="70" r="16" fill="#F2A623"/><path d="M143 70l5 5 9-10" stroke="#14315E" stroke-width="3" fill="none"/>'],
- ['Trong lớp học','Biết nhiệm vụ, chưa biết tính cách học sinh. Quan sát và xử lý bằng lời nói.','<rect x="20" y="40" width="90" height="34" rx="17" fill="#2F6FE0"/>'+[6,12,8,14,10,6,12,8,4].map((h,i)=>`<rect x="${34+i*8}" y="${57-h}" width="4" height="${h*2}" rx="2" fill="#fff"/>`).join('')+'<rect x="122" y="18" width="70" height="30" rx="14" fill="#F2A623"/><rect x="134" y="30" width="44" height="6" rx="3" fill="#14315E" opacity=".5"/>'],
- ['Phản tư và phản hồi','Tự đánh giá trước, rồi xem nhận xét theo tiêu chí, kèm căn cứ.','<rect x="40" y="10" width="110" height="80" rx="12" fill="#fff" stroke="#c9d6ef" stroke-width="2"/>'+[0,1,2].map(i=>`<circle cx="60" cy="${32+i*20}" r="6" fill="${['#22a06b','#22a06b','#e0574f'][i]}"/><rect x="74" y="${29+i*20}" width="${[60,50,56][i]}" height="6" rx="3" fill="#c9d6ef"/>`).join('')],
- ['Luyện lại','Tua về khoảnh khắc chưa tốt và nói lại theo cách khác.','<rect x="20" y="58" width="170" height="8" rx="4" fill="#c9d6ef"/><rect x="20" y="58" width="96" height="8" rx="4" fill="#2F6FE0"/><circle cx="116" cy="62" r="11" fill="#F2A623" stroke="#fff" stroke-width="3"/><path d="M80 32a26 26 0 1 1 -4 18" stroke="#2F6FE0" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M70 26l6 10 10-6" stroke="#2F6FE0" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>']];
+ ['Chuẩn bị','Chọn cấp học, một tình huống công tác giảng dạy hoặc công tác chủ nhiệm, rồi chọn cách luyện.','<rect x="30" y="14" width="110" height="74" rx="14" fill="#2F6FE0" opacity=".14"/><rect x="44" y="28" width="60" height="8" rx="4" fill="#2F6FE0"/><rect x="44" y="46" width="80" height="6" rx="3" fill="#9db7e8"/><rect x="44" y="60" width="70" height="6" rx="3" fill="#9db7e8"/><circle cx="150" cy="70" r="16" fill="#F2A623"/><path d="M143 70l5 5 9-10" stroke="#14315E" stroke-width="3" fill="none"/>'],
+ ['Trong lớp học','Bạn biết nhiệm vụ nhưng chưa biết tính cách học sinh. Hãy quan sát và xử lý bằng lời nói.','<rect x="20" y="40" width="90" height="34" rx="17" fill="#2F6FE0"/>'+[6,12,8,14,10,6,12,8,4].map((h,i)=>`<rect x="${34+i*8}" y="${57-h}" width="4" height="${h*2}" rx="2" fill="#fff"/>`).join('')+'<rect x="122" y="18" width="70" height="30" rx="14" fill="#F2A623"/><rect x="134" y="30" width="44" height="6" rx="3" fill="#14315E" opacity=".5"/>'],
+ ['Xem nhận xét','Bạn xem cấp độ của buổi luyện và nhận xét theo tiêu chí, kèm căn cứ.','<rect x="40" y="10" width="110" height="80" rx="12" fill="#fff" stroke="#c9d6ef" stroke-width="2"/>'+[0,1,2].map(i=>`<circle cx="60" cy="${32+i*20}" r="6" fill="${['#22a06b','#22a06b','#e0574f'][i]}"/><rect x="74" y="${29+i*20}" width="${[60,50,56][i]}" height="6" rx="3" fill="#c9d6ef"/>`).join('')],
+ ['Luyện lại','Vào lại tình huống đó và xử lý những chỗ chưa tốt theo cách khác.','<rect x="20" y="58" width="170" height="8" rx="4" fill="#c9d6ef"/><rect x="20" y="58" width="96" height="8" rx="4" fill="#2F6FE0"/><circle cx="116" cy="62" r="11" fill="#F2A623" stroke="#fff" stroke-width="3"/><path d="M80 32a26 26 0 1 1 -4 18" stroke="#2F6FE0" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M70 26l6 10 10-6" stroke="#2F6FE0" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>']];
 document.getElementById('steps').innerHTML=S.map(([h,p,gr],i)=>`<div class="step"><span class="n">Bước ${i+1}</span><svg viewBox="0 0 210 100" aria-hidden="true">${gr}</svg><h3>${h}</h3><p>${p}</p></div>`).join('');
-const start=[['Chờ cô xử lý',''],['Lúng túng',''],['Đang nhìn Nam','']];
+const start=[['Chờ cô xử lý',''],['Lúng túng',''],['Đang ngó sang','']];
 const R=[
  {t:'“Nam, nộp bài cho cô. Dùng AI là gian lận, cô trừ điểm.”',s:[['Đắc ý','warn'],['Xấu hổ, thu mình','bad'],['Giấu điện thoại','warn']],
-  h:'Dừng được vi phạm, nhưng Nam không còn học được gì.',p:'Phạt công khai khiến Nam mất mặt. Quy định lớp vốn cho dùng AI để tra từ, nên gọi là “gian lận” là quy kết quá tay. Huy học được một bài khác: giấu cho kỹ.',c:[1,0,0]},
+  h:'Dừng được vi phạm, nhưng Hoài Nam không còn học được gì.',p:'Phạt công khai khiến Hoài Nam mất mặt. Quy định lớp vốn cho dùng AI để tra từ, nên gọi là “gian lận” là quy kết quá tay. Gia Huy học được một bài khác: giấu cho kỹ.',c:[1,0,0]},
  {t:'“Thôi, các em làm tiếp đi, chuyện này để cuối giờ.”',s:[['Thấy bị phớt lờ','bad'],['Tiếp tục dùng AI','warn'],['Mở chatbot theo','bad']],
-  h:'Giữ được nhịp, nhưng lớp vừa học rằng làm hộ không có hệ quả.',p:'Lan báo mà không được ghi nhận, lần sau sẽ im lặng. Huy thấy Nam không sao nên bắt chước. Một lựa chọn với một em lan ra cả lớp.',c:[1,0,0]},
+  h:'Giữ được nhịp, nhưng lớp vừa học rằng làm hộ không có hệ quả.',p:'Ngọc Lan báo mà không được ghi nhận, lần sau sẽ im lặng. Gia Huy thấy Hoài Nam không sao nên bắt chước. Một lựa chọn với một em lan ra cả lớp.',c:[1,0,0]},
  {t:'“Cảm ơn Lan. Nam ơi, lớp mình cho dùng AI tra từ nhưng câu phải tự viết. Em gạch chân chỗ AI viết rồi viết lại hai câu đầu bằng tiếng Anh của em nhé.”',s:[['Yên tâm làm tiếp','good'],['Tự viết lại câu','good'],['Ghi chú dùng AI','good']],
-  h:'Hoạt động tiếp tục và Nam vẫn phải tự làm phần cốt lõi.',p:'Bạn dựa vào quy định chung thay vì phán xét cá nhân, ghi nhận Lan, và giao cho Nam một việc cụ thể. Thử thêm: nói riêng với cặp của Nam thay vì trước cả lớp.',c:[1,1,1]}];
+  h:'Hoạt động tiếp tục và Hoài Nam vẫn phải tự làm phần cốt lõi.',p:'Bạn dựa vào quy định chung thay vì phán xét cá nhân, ghi nhận Ngọc Lan và giao cho Hoài Nam một việc cụ thể. Thử thêm: nói riêng với cặp của Hoài Nam thay vì trước cả lớp.',c:[1,1,1]}];
 const crit=['Hoạt động Luyện tập tiếp tục','Mọi học sinh vẫn được học','Dựa vào quy định chung của lớp'];
 const k3=document.getElementById('kids3'),opts=document.getElementById('opts'),fbk=document.getElementById('fbk');
 const draw=(s,mood)=>k3.innerHTML=s.map(([l,c],i)=>`<div>${head({...P[i],mood:c==='bad'?'worried':(c==='good'?'calm':P[i].mood)})}<b style="font-size:14px">${P[i].n}</b><br><span class="st ${c}">${l}</span></div>`).join('');
@@ -148,8 +148,10 @@ if(hasSong&&wanted){startMusic();
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)go(cur+(dx<0?1:-1))},{passive:true});
  document.querySelectorAll('a[href^="#"]').forEach(a=>{const id=a.getAttribute('href').slice(1);const i=slides.findIndex(s=>s.id===id);
   if(i>=0||id==='')a.addEventListener('click',e=>{e.preventDefault();go(i>=0?i:0)})});
- addEventListener('resize',()=>{setNavH();deck.style.transition='none';go(cur);void deck.offsetWidth;deck.style.transition=''});
- go(0);}
+ const jump=k=>{deck.style.transition='none';go(k);void deck.offsetWidth;deck.style.transition=''};
+ addEventListener('resize',()=>{setNavH();jump(cur)});
+ /* trang khác dẫn tới đúng phần, ví dụ index.html#thu */
+ jump(slides.findIndex(s=>'#'+s.id===location.hash));}
 
 /* đã đăng nhập thì các nút dẫn thẳng vào phòng luyện */
 {const {user}=await fetch('/api/account/me',{method:'POST'}).then(r=>r.json(),()=>({}));

@@ -1,5 +1,5 @@
 // Micro nghe sai vài chữ thì AI đoán lại theo tình huống. Phần này giữ cho AI chỉ sửa chữ nghe nhầm, không viết lại lời giáo viên.
-import { peopleOf, plainName } from '../public/engine/classroom.js';
+import { callName, peopleOf, plainName } from '../public/engine/classroom.js';
 import { readByKeywords } from '../public/engine/keywords.js';
 import { moves } from '../public/engine/moves.js';
 import { situations } from '../public/engine/situations.js';
@@ -36,7 +36,7 @@ Không thêm hay bớt ý, không làm lời lịch sự hơn, giữ nguyên l�
 
 function likelySlips({ situationId, address, guesses: [best] }) {
   const words = best.match(/\p{L}+/gu) ?? [];
-  const names = peopleOf(situations[situationId]).flatMap(({ name }) => words.filter((word) => bare(word) === bare(name) && word.toLowerCase() !== name.toLowerCase()).map((word) => `"${word}" gần giống tên ${name}`));
+  const names = peopleOf(situations[situationId]).map(({ name }) => callName(name)).flatMap((name) => words.filter((word) => bare(word) === bare(name) && word.toLowerCase() !== name.toLowerCase()).map((word) => `"${word}" gần giống tên ${name}`));
   return address === 'cô' && words.includes('câu') ? [...names, '"câu" gần giống "cô"'] : names;
 }
 
@@ -48,7 +48,7 @@ ${slips.length > 0 ? `Lưu ý ${slips.join(', ')}. Nếu chỗ đó là đang g�
 }
 
 const addressWords = ['cô', 'thầy', 'em', 'con'];
-const namesOf = (situationId) => peopleOf(situations[situationId]).map(({ name }) => name.toLowerCase());
+const namesOf = (situationId) => peopleOf(situations[situationId]).map(({ name }) => callName(name).toLowerCase());
 const wordsOf = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 const bare = (word) => plainName(word).toLowerCase();
 const soundsLike = (word, other) => {

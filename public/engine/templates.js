@@ -60,7 +60,7 @@ const willing = {
     listen: ['Dạ, em nghe ạ.', 'Vâng, em đang nghe ạ.', 'Dạ, em chú ý đây ạ.', 'Dạ, em theo dõi đây ạ.', 'Vâng, {cô} nói đi ạ.', 'Vâng ạ.'],
     remind: ['Vâng, em biết rồi ạ.', 'Dạ, em nhớ rồi ạ.', 'Dạ, em sửa ngay ạ.', 'Vâng, em thôi ạ.', 'Dạ, em xin lỗi {cô} ạ.', 'Vâng, em chú ý hơn ạ.'],
     comfort: ['Dạ, em cảm ơn {cô} ạ.', 'Vâng, em đỡ rồi ạ.', 'Dạ, em nghe {cô} ạ.', 'Vâng, có {cô} em yên tâm ạ.', 'Dạ, em ổn rồi ạ.', 'Dạ... em hết buồn rồi ạ.'],
-    praise: ['Dạ, em cảm ơn {cô} ạ.', 'Hì, em cảm ơn {cô} ạ.', 'Dạ, em sẽ cố tiếp ạ.', 'Em vui quá ạ!', 'Thật ạ?', 'Dạ, em làm tiếp đây ạ.'],
+    praise: ['Dạ, em cảm ơn {cô} ạ.', 'Hì, em cảm ơn {cô} ạ.', 'Dạ, em sẽ cố gắng tiếp ạ.', 'Em vui quá ạ!', 'Thật ạ?', 'Dạ, em làm tiếp đây ạ.'],
     offer: ['Vâng, thế cũng được ạ.', 'Dạ, em làm thế ạ.', 'Vâng, em nghe {cô} ạ.', 'Dạ, thế thì em thử ạ.', 'Dạ, được ạ.', 'Vâng, thế thì tốt quá ạ.'],
     greet: ['Dạ, {cô} cần gì ạ?', 'Em đang làm đây ạ.', 'Dạ, {cô} gọi em ạ?', 'Dạ, em nghe ạ.', 'Vâng, em đây ạ.', 'Dạ, {cô} xem giúp em với ạ.'],
     tell: ['Dạ, em hiểu rồi ạ.', 'Vâng ạ.', 'Dạ, em nghe ạ.', 'Vâng, em nhớ rồi ạ.', 'Dạ, em biết rồi ạ.', 'Dạ.'],
@@ -101,7 +101,7 @@ const gruff = {
   vi: {
     sorry: ['Không sao ạ.', 'Có gì đâu ạ.', 'Em quên rồi ạ.', 'Bỏ qua đi ạ.', 'Em có để bụng đâu.', 'Không sao, em quen rồi.'],
     thanks: ['Không có gì ạ.', 'Có gì đâu ạ.', 'Chuyện nhỏ ạ.', 'Có tí thôi ạ.', 'Bình thường mà {cô}.', 'Không phải cảm ơn em đâu.'],
-    ack: ['Thế ạ.', 'Thế thôi ạ?', 'Rồi ạ.', 'Rồi sao nữa ạ?', 'Ra thế ạ.', 'Thì thế ạ.'],
+    ack: ['Thế ạ.', 'Thế thôi ạ?', 'Rồi ạ.', 'Rồi sao nữa ạ?', 'Ra thế ạ.', 'Thế thì thôi ạ.'],
     speak: ['Nói gì ạ?', 'Em có gì để nói đâu.', '{Cô} hỏi chuyện gì ạ?', 'Em chưa nghĩ ra ạ.', 'Nói thì cũng thế thôi ạ.', 'Khó nói lắm ạ.'],
     call: ['Gì ạ?', 'Sao ạ?', 'Em đây.', '{Cô} gọi em ạ?', 'Có gì không ạ?', 'Lại em ạ?'],
   },
@@ -175,7 +175,7 @@ const bank = {
     freeze: [silent, 'Dạ...', 'Em...', 'Dạ... em...', silent], ignore: [silent], shutdown: [silent],
     blowup: ['Em không nói nữa!', 'Đừng có bắt em nói nữa!', 'Để em yên đi!', 'Em không muốn nghe nữa!', 'Đủ rồi, em mệt lắm rồi!', 'Em chịu hết nổi rồi!'],
     hesitate: ['Để em nghĩ đã ạ...', 'Em... em chưa biết nữa.', 'Thôi, để lúc khác được không ạ?', 'Dạ... em sợ không được đâu ạ.', 'Em chưa chắc ạ...', 'Mai em trả lời được không ạ?'],
-    agree: ['Thế cũng được ạ.', 'Vâng, em làm thế.', 'Dạ, em đồng ý ạ.', 'Vâng, em thử xem ạ.', 'Dạ, em nghe {cô} ạ.', 'Vâng, thế đi ạ.'],
+    agree: ['Thế cũng được ạ.', 'Vâng, em làm thế.', 'Dạ, em đồng ý ạ.', 'Vâng, em thử xem ạ.', 'Dạ, em nghe {cô} ạ.', 'Vâng, cứ thế đi ạ.'],
     annoyed: ['Em nghe rồi mà {cô}.', 'Biết rồi ạ.', '{Cô} nói câu này rồi mà.', 'Vâng, em nhớ rồi.', '{Cô} nhắc mãi thế ạ.', 'Em có quên đâu ạ.'],
     puzzled: ['Em cất rồi mà {cô}.', 'Ơ, em có cầm đâu ạ?', 'Dạ? Cái nào cơ ạ?', 'Ơ, có ở chỗ em đâu ạ?', 'Ơ, {cô} bảo cái gì ạ?', 'Em để gọn rồi mà {cô}.'],
     hurt: [silent, 'Dạ...', 'Em có cố ý đâu...', 'Em xin lỗi ạ...', 'Em biết rồi mà...', 'Sao {cô} nói em thế ạ...'],
@@ -237,7 +237,7 @@ const partnerTalk = {
   },
   'DH-01': {
     idle: [['Tí ra chơi đá cầu không?', 'Làm xong bài đã, {cô} nhìn kìa.'], ['Hay mình nói tiếng Việt cho nhanh?', 'Không được, {cô} bảo nói tiếng Anh mà.']],
-    working: [['Cậu hỏi tớ trước đi.', 'Ok. What is your name?'], ['Cậu viết được mấy câu rồi?', 'Tớ được hai câu rồi.']],
+    working: [['Cậu hỏi tớ trước đi.', 'OK. What is your name?'], ['Cậu viết được mấy câu rồi?', 'Tớ được hai câu rồi.']],
     tense: [['{Cô} xem vở tớ kìa.', 'Thì cậu viết lại bằng tiếng Anh đi.'], ['Chắc tớ phải viết lại mất.', 'Để tớ chỉ cho một câu.'], [silent, 'Cậu đừng đùa nữa, làm đi.']],
   },
   'DH-04': {
@@ -256,9 +256,9 @@ const partnerTalk = {
     tense: [['Nãy các bạn quay tớ à?', 'Ừ, nhưng cậu bình tĩnh đã.'], ['Tớ chỉ muốn yên một lúc thôi.', 'Ừ, tớ không hỏi nữa.'], [silent, 'Cậu có sao không?']],
   },
   'C3-DH': {
-    idle: [['Viết tay lâu thật đấy.', 'Thì cứ viết từng câu một.'], ['Cậu hay đọc sách gì?', 'Tớ hay đọc truyện ngắn.']],
-    working: [['Câu mở bài cậu viết gì đấy?', 'Tớ viết là học sinh nên đọc mỗi ngày.'], ['Should với must dùng thế nào nhỉ?', 'Should nhẹ hơn, kiểu nên làm.']],
-    tense: [['Giờ lại phải viết lại từ đầu à?', 'Viết ba câu thôi, tớ giúp.'], ['Tớ có chép của ai đâu.', 'Thì cậu nói với {cô} cậu làm thế nào.'], [silent, 'Cậu thử tự viết một câu xem.']],
+    idle: [['Tự viết lâu thật đấy.', 'Thì cứ viết từng câu một.'], ['Cậu hay đọc sách gì?', 'Tớ hay đọc truyện ngắn.']],
+    working: [['Câu mở đoạn cậu viết gì đấy?', 'Tớ viết là học sinh nên đọc mỗi ngày.'], ['Should với must dùng thế nào nhỉ?', 'Should nhẹ hơn, kiểu nên làm.']],
+    tense: [['Giờ phải viết lại từ đầu à?', 'Viết ba câu thôi, tớ giúp.'], ['Tớ có chép của ai đâu.', 'Thì cậu nói cho {cô} biết cậu làm thế nào.'], [silent, 'Cậu thử tự viết một câu xem.']],
   },
   'C3-GD': {
     idle: [['Tớ chợp mắt một tí nhé.', 'Ừ, {cô} xuống thì tớ gọi.'], ['Còn tiết nào nữa không cậu?', 'Hết tiết này là về rồi.']],

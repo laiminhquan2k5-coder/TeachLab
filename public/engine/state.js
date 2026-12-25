@@ -20,7 +20,7 @@ export function createState(situationId, { seed = 1, mode = 'practice', language
     objects: structuredClone(situation.objects), actionTimes: {},
     intent: situation.intent?.start, intentOkSince: undefined,
     classHasTask: situation.classHasTask, classOnTaskSince: undefined, isClassQuietProven: false,
-    utterances: [], events: {}, steps: {}, noProgressTurns: 0, lastHintAt: -Infinity,
+    utterances: [], events: {}, steps: {}, hintsGiven: {}, noProgressTurns: 0, lastHintAt: -Infinity,
     ended: undefined,
     classTask: undefined, mainTask: undefined,
     // Hạt giống riêng cho cử chỉ của các bạn, để không làm lệch chuỗi ngẫu nhiên của em chính.

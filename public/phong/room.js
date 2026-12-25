@@ -8,7 +8,7 @@ import { createState, step } from '../engine/engine.js';
 import { readByKeywords } from '../engine/keywords.js';
 import { levelOf, situations } from '../engine/situations.js';
 import { speakTo, templateAct } from '../engine/templates.js';
-import { canSpeak, isSpeaking, speak, stopSpeaking } from '../voice.js';
+import { isSpeaking, speak, stopSpeaking } from '../voice.js';
 
 const GESTURE_SECONDS = 4;
 const MAX_GESTURE_LAG_MS = 900;
@@ -38,12 +38,12 @@ export function createRoom({ scene, hud, services, onEnd }) {
   let unheard = 0;
   let performing = 0;
   let isListening = false;
+  let isPaused = false;
   let isThinking = false;
   // Mỗi câu giáo viên nói chỉ cho một lời tự phát dùng AI, sau đó các em nói câu soạn sẵn.
   let canBeatUseAi = false;
   let speakerId;
   let heldId;
-  let hasWarnedNoVoice = false;
   let hideDots;
   let dice;
 
@@ -147,10 +147,6 @@ export function createRoom({ scene, hud, services, onEnd }) {
       ? await makeVoice({ situationId: situation.id, speakerId: id, text: line, voiceStyle }).catch((error) => { console.warn(error); })
       : undefined;
     if (!isCurrent()) return;
-    if (!sound && !canSpeak() && !hasWarnedNoVoice) {
-      hasWarnedNoVoice = true;
-      hud.notify('Máy này chưa có giọng. Tải bộ giọng ở trang chọn tình huống.');
-    }
     stopWaiting();
     hud.addLine({ who: person.name, text: line, t: state.t });
     const hide = hud.showCaption(id, person.name, line);
@@ -263,6 +259,7 @@ export function createRoom({ scene, hud, services, onEnd }) {
     unheard = 0;
     performing = 0;
     isThinking = false;
+    isPaused = false;
     canBeatUseAi = false;
     heldId = undefined;
     for (const timer of Object.values(gestureTimers)) clearTimeout(timer);
@@ -270,7 +267,7 @@ export function createRoom({ scene, hud, services, onEnd }) {
     scene.open(situation, state);
     hud.open(situation, state);
     clearInterval(timer);
-    timer = setInterval(() => { if (!document.hidden) dispatch({ type: 'tick', isTeacherTalking: isListening || isThinking }); }, 1000);
+    timer = setInterval(() => { if (!document.hidden && !isPaused) dispatch({ type: 'tick', isTeacherTalking: isListening || isThinking }); }, 1000);
     playOpening();
   }
 
@@ -292,6 +289,7 @@ export function createRoom({ scene, hud, services, onEnd }) {
     look: (studentId = situation.students[0].id) => { interrupt(); dispatch({ type: 'look', studentId }); },
     stop: () => dispatch({ type: 'stop' }),
     setListening(value) { isListening = value; },
+    setPaused(value) { isPaused = value; },
     get state() { return state; },
     get log() { return log; },
   };

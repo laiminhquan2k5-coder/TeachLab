@@ -80,10 +80,11 @@
         </fieldset>
         <fieldset><legend>Cách luyện</legend>
           <label><input type="radio" name="mode" value="practice" checked>Luyện tập<small>có gợi ý và chỉ số</small></label>
-          <label><input type="radio" name="mode" value="challenge">Thử thách<small>như lớp thật</small></label>
+          <label><input type="radio" name="mode" value="challenge">Thử thách<small>không có gợi ý</small></label>
         </fieldset>
         <button type="submit" class="btn gold big">Vào lớp</button>
         <p class="small">Trình duyệt sẽ hỏi dùng micro, bạn bấm Cho phép nhé.</p>
+        <section class="rules"><h2>Nội quy trong phiên</h2><ul id="session-rules"></ul></section>
       </form>
     </div>
   </main>
@@ -91,36 +92,46 @@
   <main data-for="room" class="room" hidden>
     <div id="scene" class="scene"></div>
     <div id="captions" class="captions" aria-live="polite"></div>
-    <h1 id="room-title" class="sr-only" tabindex="-1"></h1>
     <header class="room-bar">
       <p id="time-left" class="time" role="timer"></p>
       <div class="room-buttons">
+        <button type="button" id="guide-button" class="plate info" aria-label="Thư hướng dẫn" title="Thư hướng dẫn">i</button>
         <button type="button" id="transcript-button" class="plate" aria-expanded="false" aria-controls="transcript">Lời thoại</button>
         <button type="button" id="stop-button" class="plate">Dừng</button>
       </div>
     </header>
-    <aside id="meters" class="meters card" aria-label="Cảm xúc của học sinh"></aside>
+    <div class="corner">
+      <aside id="meters" class="meters card" aria-label="Cảm xúc của học sinh"></aside>
+      <p id="notice" class="notice" role="status" hidden></p>
+    </div>
     <aside class="details card" aria-label="Mục tiêu và các bước">
       <header><h2>Mục tiêu</h2><span id="goal-count" class="goal-count"></span></header>
       <ul id="room-goals" class="goals"></ul>
       <section id="steps" class="steps" aria-label="Ba bước xử lý"></section>
     </aside>
-    <p id="notice" class="notice" role="status" hidden></p>
     <aside id="transcript" class="transcript card" aria-label="Lời thoại" hidden>
       <button type="button" id="captions-button" class="captions-button" aria-pressed="true">Hiện lời trên đầu các em</button>
       <ol id="transcript-list"></ol>
     </aside>
     <div class="dock">
-      <button type="button" id="talk-button" class="talk"><span class="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></span><b id="talk-label"></b><small id="talk-help"></small></button>
-      <div class="speech">
+      <div class="talk-group">
+        <button type="button" id="talk-button" class="talk"><span class="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></span><b id="talk-label"></b></button>
+        <button type="button" id="talk-mode-button" class="talk-mode" popovertarget="talk-modes" aria-label="Chọn cách nói" title="Chọn cách nói"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+      </div>
+      <form id="talk-modes" class="talk-modes" popover aria-label="Chọn cách nói">
+        <label><input type="radio" name="talkMode" value="toggle" checked><b>Bấm để bật, tắt</b><small>Bấm để nói, bấm lần nữa để gửi</small></label>
+        <label><input type="radio" name="talkMode" value="hold"><b>Giữ để nói</b><small>Giữ nút hoặc phím Space, thả ra là gửi</small></label>
+      </form>
+      <div class="now">
         <p id="teacher-line" class="teacher-line"></p>
         <p id="hint" class="hint" role="status" hidden></p>
-        <form id="speech-form">
-          <label class="to"><span>Nói với</span><select id="target" aria-label="Nói với"></select></label>
-          <input id="speech-input" aria-label="Gõ lời nói" placeholder="Hoặc gõ ở đây" maxlength="500" autocomplete="off">
-          <button type="submit" class="btn">Nói</button>
-        </form>
+        <div class="sr-only"><h1 id="room-title" tabindex="-1"></h1><p id="room-about"></p></div>
       </div>
+      <form id="speech-form">
+        <label class="to"><span>Nói với</span><select id="target" aria-label="Nói với"></select></label>
+        <input id="speech-input" aria-label="Gõ lời nói" placeholder="Hoặc gõ ở đây" maxlength="300" autocomplete="off">
+        <button type="submit" class="btn">Nói</button>
+      </form>
       <div class="moves" id="moves" role="group" aria-label="Di chuyển và ra hiệu"></div>
       <div class="desks" id="desks" popover aria-label="Chọn bàn để đến"></div>
     </div>
@@ -135,6 +146,11 @@
       <button type="button" class="btn ghost" id="log-button">Tải nhật ký buổi luyện</button>
     </div>
   </main>
+
+  <dialog id="guide" class="letter" aria-labelledby="guide-title">
+    <button type="button" id="guide-close" class="letter-close" aria-label="Đóng thư" title="Đóng thư"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="guide-content" class="letter-paper" tabindex="-1"></div>
+  </dialog>
 
   <dialog id="ask" class="ask card" aria-labelledby="ask-title">
     <form method="dialog">

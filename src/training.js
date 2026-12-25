@@ -84,7 +84,7 @@ const training = {
     classmates: [
       { role: 'thinker', teacher: '{bạn}, cái kia... cái đó ấy...', reaction: 'answer', gesture: 'tilt_head', after: 'lean_in', line: 'Cái nào cơ ạ?', isOffScript: true },
       { role: 'tidy', teacher: '{bạn} phát giấy vẽ giúp {cô} nhé.', reaction: 'comply', gesture: 'speak_up', after: 'thumbs_up', line: 'Vâng, con phát từ bàn đầu ạ.' },
-      { role: 'sporty', teacher: '{bạn}, con bỏ tay xuống, không chỉ bạn nữa.', reaction: 'stop', gesture: 'bow', after: 'scratch_head', line: 'Con bỏ xuống rồi ạ.' },
+      { role: 'sporty', teacher: '{bạn}, con bỏ tay xuống, không chỉ trỏ bạn nữa.', reaction: 'stop', gesture: 'bow', after: 'scratch_head', line: 'Con bỏ xuống rồi ạ.' },
       { role: 'joker', teacher: '{bạn}, con lúc nào cũng hư!', reaction: 'hurt', gesture: 'look_down', after: 'sigh', line: 'Đùa tí thôi mà {cô}...' },
     ],
   },
@@ -121,7 +121,7 @@ const training = {
     ],
     student: [
       { teacher: 'Quân, đây là lần thứ hai rồi đấy.', reaction: 'pushback', gesture: 'cross_arms', after: 'facepalm', line: 'Em có chơi đâu mà {cô} cứ nhắc!' },
-      { teacher: 'Áo đồng phục mới à em, vừa người đấy.', reaction: 'pushback', gesture: 'look_away', after: 'shrug', line: 'Áo cũ mà {cô}, mới đâu.', isOffScript: true },
+      { teacher: 'Áo đồng phục mới à em, vừa người đấy.', reaction: 'pushback', gesture: 'look_away', after: 'shrug', line: 'Áo cũ mà {cô}, có mới đâu.', isOffScript: true },
       { teacher: 'Em làm bài 3 đến đâu rồi?', reaction: 'partial', gesture: 'scratch_head', after: 'write', line: 'Mới xong câu a... còn lại tí nữa ạ.' },
       { teacher: 'Em có khát nước không?', reaction: 'curt', gesture: 'shake_head', after: 'look_down', line: 'Không khát ạ.', isOffScript: true },
     ],

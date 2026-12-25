@@ -124,7 +124,7 @@ function checkNewPassword(password) {
   if (password.length > MAX_PASSWORD_LENGTH) throw new AccountProblem('Mật khẩu dài quá.');
 }
 
-function readSession({ id, situationId, title, startedAt, isResolved, reason, turns, seconds, mode, address, language, goals, review } = {}) {
+function readSession({ id, situationId, title, startedAt, isResolved, rank, reason, turns, seconds, mode, address, language, goals, review } = {}) {
   if (typeof id !== 'string' || typeof situationId !== 'string' || !Array.isArray(goals)) throw new AccountProblem('Buổi luyện gửi lên bị thiếu phần.');
-  return { id, situationId, title, startedAt, isResolved: Boolean(isResolved), reason, turns, seconds, mode, address, language, goals, review };
+  return { id, situationId, title, startedAt, isResolved: Boolean(isResolved), rank, reason, turns, seconds, mode, address, language, goals, review };
 }

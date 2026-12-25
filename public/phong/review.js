@@ -1,10 +1,11 @@
-// Trang nhận xét sau buổi luyện, mục 17. Không chấm điểm, không xếp loại.
+// Trang nhận xét sau buổi luyện, mục 17. Mỗi buổi có một cấp độ và một phản hồi, xếp theo luật trong ranks.js.
 import { rules } from '../content/rules.js';
 import { portrait } from '../dolls.js';
 import { element } from '../dom.js';
-import { peopleOf } from '../engine/classroom.js';
+import { callName, peopleOf } from '../engine/classroom.js';
 import { goalStatus, endReasons, stepNames } from '../engine/goals.js';
 import { indicatorsFor } from '../engine/indicators.js';
+import { feedbackFor, rankOf, ranks } from '../engine/ranks.js';
 import { levelOf, situations } from '../engine/situations.js';
 import { speakTo } from '../engine/templates.js';
 import { formatClock } from './hud.js';
@@ -26,12 +27,13 @@ export function findMoments({ situation, state, log, nameOf }) {
 }
 
 export function makeRecord({ situation, state, ending, log, nameOf }, moments, id) {
-  return {
+  const record = {
     id, situationId: situation.id, title: speakTo(situation.title, state.address), startedAt: log[0].startedAt, isResolved: ending.isResolved, reason: ending.reason,
     turns: state.turns, seconds: state.t, mode: state.mode, address: state.address, language: state.language,
     goals: goalStatus(state).map(({ label, isMet }) => ({ label, isMet })),
     review: { moments, steps: Object.keys(stepNames).filter((step) => situation.guidance[step]).map((step) => ({ name: stepNames[step], at: state.steps[step] ?? null })), referenceLength: situation.referenceLength, reference: situation.reference, traps: situation.traps, causes: causesFound({ situation, state, nameOf }) },
   };
+  return { ...record, rank: rankOf(record) };
 }
 
 const causesFound = ({ situation, state, nameOf }) => situation.causes.map(({ id, owner, about }) => {
@@ -43,7 +45,18 @@ function drawing(svg, className = '') {
   return element('span', { className, innerHTML: svg });
 }
 
-export function renderReview({ situationId, title, isResolved, reason, turns, seconds, goals, startedAt, review }) {
+function renderRank(record) {
+  const mine = rankOf(record);
+  return element('section', { className: 'card' }, element('h2', {}, `Cấp độ của bạn: cấp ${mine}, ${ranks[mine - 1].name.toLowerCase()}`),
+    element('ol', { className: 'ranks' }, ...ranks.map(({ rank, name, rule }) =>
+      element('li', { className: rank === mine ? 'is-mine' : rank < mine ? 'is-passed' : '' }, element('b', {}, name), element('span', {}, rule)))),
+    element('p', { className: 'next' }, element('b', {}, 'Phản hồi cho bạn: '), feedbackFor(record)));
+}
+
+const adviserTopics = ['Câu nào của bạn làm học sinh đổi thái độ nhiều nhất?', 'Nếu làm lại, bạn sẽ đổi bước nào trước?', 'Điều gì bạn còn băn khoăn?'];
+
+export function renderReview(record) {
+  const { situationId, title, isResolved, reason, turns, seconds, goals, startedAt, review } = record;
   const { moments, steps, referenceLength, reference, traps, causes } = review;
   return [
     element('section', { className: `verdict ${isResolved ? 'is-resolved' : ''}` },
@@ -53,6 +66,7 @@ export function renderReview({ situationId, title, isResolved, reason, turns, se
         element('p', { className: 'small' }, `Bạn nói ${turns} lượt trong ${formatClock(seconds)}. Cách xử lý tham khảo cần khoảng ${referenceLength} lượt.`),
         element('p', { className: 'small' }, `Tình huống ${title}, luyện lúc ${new Date(startedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}`)),
       drawing(verdictPicture(situations[situationId], isResolved))),
+    renderRank(record),
     element('section', { className: 'card' }, element('h2', {}, 'Bạn đã đi qua các bước thế nào'),
       element('ol', { className: 'journey' }, ...steps.map(({ name, at }) =>
         element('li', { className: at === null ? '' : 'is-done' }, name, element('time', {}, at === null ? 'chưa có' : formatClock(at)))))),
@@ -67,6 +81,9 @@ export function renderReview({ situationId, title, isResolved, reason, turns, se
     element('div', { className: 'review-grid' },
       element('section', { className: 'card' }, element('h2', {}, 'Một hướng xử lý tham khảo'), element('ol', {}, ...reference.map((text) => element('li', {}, text)))),
       element('section', { className: 'card' }, element('h2', {}, 'Điều nên tránh'), element('ul', {}, ...traps.map((text) => element('li', {}, text))))),
+    element('section', { className: 'card' }, element('h2', {}, 'Trao đổi với cố vấn'),
+      element('p', {}, 'Phiên đã kết thúc, giờ là lúc trao đổi với cố vấn. Bạn in trang này mang theo và chuẩn bị ba câu:'),
+      element('ul', {}, ...adviserTopics.map((text) => element('li', {}, text)))),
   ];
 }
 
@@ -75,9 +92,9 @@ function causeNote(isFound, isAddressed) {
   return isAddressed ? 'Bạn đã chạm tới, dù em chưa nói ra.' : 'Chưa được tìm ra.';
 }
 
-// Buổi luyện cũ có thể nhắc tên bạn không còn trong lớp, khi đó hiện chữ cái đầu của tên.
+// Buổi luyện cũ ghi tên một chữ, và có thể nhắc bạn không còn trong lớp, khi đó hiện chữ cái đầu của tên.
 function faceOf(situation, name) {
-  const person = peopleOf(situation).find((one) => one.name === name);
+  const person = peopleOf(situation).find((one) => callName(one.name) === callName(name));
   return drawing(person ? portrait({ ...uniformOf(situation.grade), ...person.doll }) : name[0], 'face');
 }
 

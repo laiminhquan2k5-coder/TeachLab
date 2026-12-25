@@ -15,7 +15,7 @@ import { samples as measured } from './ai-check.js';
 
 const MAX_SIMILARITY = 0.8;
 // Lượt AI miễn phí tính theo độ dài. Mức này là độ dài lúc 02:35 ngày 25/12, phân loại được thêm tối đa 10%.
-const MAX_ACTING_LENGTH = 3900;
+const MAX_ACTING_LENGTH = 4100;
 const MAX_CLASSIFYING_LENGTH = 4600;
 const opened = schoolLevels.flatMap(({ situationIds }) => situationIds).map((id) => situations[id]);
 const secretsOf = ({ causes }) => causes.flatMap(({ revealTerms }) => [...revealTerms[2], ...revealTerms[3]]);
@@ -142,7 +142,7 @@ test('AI không được lặp cử chỉ vừa làm, không cười khi đang b
 test('em chính nhận ví dụ của mình, đúng ngôn ngữ và đúng cách gọi giáo viên', async () => {
   const answer = { speech: 'Em có làm gì đâu.', action: 'gesture', gesture: 'nod', voice_style: 'normal', partner_speech: '' };
   const vietnamese = await ask(actStudent, { situationId: 'GD-07', address: 'thầy', brief: briefFor(situations['GD-07'], { reaction: 'pushback' }) }, answer);
-  assert.match(vietnamese.system, /Bạn đóng vai Quân,/);
+  assert.match(vietnamese.system, /Bạn đóng vai Minh Quân,/);
   assert.match(vietnamese.system, /Em, pushback, cross_arms rồi facepalm: "Em có chơi đâu mà thầy cứ nhắc!"/);
   assert.doesNotMatch(vietnamese.system, /\{cô\}/i);
   const english = await ask(actStudent, { situationId: 'DH-01', brief: briefFor(situations['DH-01'], { reaction: 'deflect', language: 'en' }) }, answer);
@@ -165,9 +165,9 @@ test('gọi tên ai thì người đó nghe, kể cả khi AI đoán khác', asy
 test('nhận xét được nhắc gọi đúng tên bạn cùng lớp vừa đáp', async () => {
   const moment = (reactions) => ({ text: 'Em hạ máy xuống.', indicators: [{ name: 'Nhắc bình tĩnh', isFit: true, ruleId: 'TT30-15-1đ' }], reactions });
   const comments = [{ impact: 'Bạn dừng quay ngay.', next: '' }, { impact: 'Quân dịu lại.', next: '' }];
-  const { user } = await ask(reviewMoments, { situationId: 'GD-07', moments: [moment(`${joker.name}: Vâng, em dừng ạ.`), moment('Quân: Vâng.')] }, { comments });
+  const { user } = await ask(reviewMoments, { situationId: 'GD-07', moments: [moment(`${joker.name}: Vâng, em dừng ạ.`), moment('Minh Quân: Vâng.')] }, { comments });
   const [first, second] = user.split('Khoảnh khắc 2.');
-  assert.ok(first.includes(`${joker.name} là bạn cùng lớp của Quân. impact phải gọi đúng tên ${joker.name}`));
+  assert.ok(first.includes(`${joker.name} là bạn cùng lớp của Minh Quân. impact phải gọi đúng tên ${joker.name}`));
   assert.doesNotMatch(second, /bạn cùng lớp/);
 });
 

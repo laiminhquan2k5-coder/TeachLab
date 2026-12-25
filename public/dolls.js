@@ -113,9 +113,10 @@ function collar({ scarf, tie, aodai, top }) {
 
 const hand = (x, y, skin, part = '') => `<circle ${part && `data-part="${part}-hand"`} cx="${x}" cy="${y}" r="12" fill="${clay(skin)}"/>`;
 
-// Chỉ những dáng hướng về một phía mới lật theo chỗ ngồi, còn lại bạn nào cũng thuận tay phải.
+// Tay phải của em nằm bên trái người xem, mà các dáng vẽ sẵn lại đưa tay bên phải người xem, nên vẽ tay thì lật gương.
+// Chỉ những dáng hướng về một phía mới theo chỗ ngồi, còn lại bạn nào cũng thuận tay phải.
 const sidedPoses = ['point_left', 'point_right', 'whisper', 'drop'];
-const isFlipped = ({ pose, side }) => side < 0 && sidedPoses.includes(pose);
+const facesViewerRight = ({ pose, side = 1 }) => side >= 0 && sidedPoses.includes(pose);
 const movingHands = {
   raise: ['', 'wavehand'], scratch: ['', 'scratch-hand'], tap: ['', 'tap-hand'], wipe: ['', 'wipe-hand'], write: ['', 'write-hand'], doodle: ['', 'write-hand'],
   clap: ['clap-left', 'clap-right'], fidget: ['fidget-left', 'fidget-right'],
@@ -125,8 +126,7 @@ const pens = { write: pen, doodle: pen, tap: path('M22 -104 L42 -140', 'stroke="
 
 function arms(look) {
   const { pose, top, skin } = look;
-  const pair = poses[pose] ?? restingArms;
-  const { left, right } = isFlipped(look) ? { left: mirrored(pair.right), right: mirrored(pair.left) } : pair;
+  const { left, right } = poses[pose] ?? restingArms;
   const [leftMotion, rightMotion] = movingHands[pose] ?? ['', ''];
   const draw = ([d, x, y], part, motion, held = '') => `<g class="${motion}" data-part="${part}">${arm(d, top, part)}${held}${hand(x, y, skin, part)}</g>`;
   const sheet = ['write', 'doodle'].includes(pose) ? '<rect x="-34" y="-100" width="62" height="12" rx="4" fill="#fff"/>' : '';
@@ -138,14 +138,13 @@ const finger = (x, y, turn, skin) => `<rect x="${x - 6}" y="${y - 27}" width="12
 
 function heldThing(look) {
   const { pose, skin } = look;
-  const flip = isFlipped(look) ? -1 : 1;
   if (pose === 'phone') return `<ellipse cx="0" cy="-150" rx="48" ry="40" fill="url(#glow)"/>${screen}`;
   if (pose === 'low') return '<rect x="-15" y="-119" width="30" height="26" rx="6" fill="#14315E"/><rect x="-11" y="-119" width="22" height="4" rx="2" fill="#8ec5ff"/>';
   if (pose === 'film') return `<g transform="translate(24 -84) rotate(6)"><rect x="-13" y="-140" width="26" height="42" rx="6" fill="#14315E"/><circle cx="-5" cy="-132" r="3.4" fill="#8ec5ff"/></g>`;
   if (pose === 'thumb') return finger(56, -156, 0, skin);
-  if (pose === 'point_left' || pose === 'point_right') return finger(97 * flip * (pose === 'point_left' ? -1 : 1), -153, 72 * flip * (pose === 'point_left' ? -1 : 1), skin);
+  if (pose === 'point_left' || pose === 'point_right') return finger(pose === 'point_left' ? -97 : 97, -153, pose === 'point_left' ? -72 : 72, skin);
   if (pose === 'watch') return '<rect x="-23" y="-132" width="11" height="27" rx="4" fill="#14315E" transform="rotate(-8 -18 -118)"/><circle cx="-18" cy="-119" r="10" fill="#fff" stroke="#F2A623" stroke-width="4"/>';
-  if (pose === 'drop') return `<g transform="scale(${flip} 1)"><g class="falling-pen">${path('M92 -112 L108 -84', 'stroke="#F2A623" stroke-width="6" stroke-linecap="round"')}</g></g>`;
+  if (pose === 'drop') return `<g class="falling-pen">${path('M92 -112 L108 -84', 'stroke="#F2A623" stroke-width="6" stroke-linecap="round"')}</g>`;
   if (pose === 'book') return `<g transform="rotate(-12 -20 -118)"><rect x="-50" y="-140" width="56" height="40" rx="6" fill="${clay('#2F6FE0')}"/><rect x="-46" y="-136" width="6" height="32" rx="3" fill="#fff" opacity=".5"/></g>${hand(-22, -112, skin)}`;
   return '';
 }
@@ -219,7 +218,7 @@ export function doll(options) {
   const head = `<rect x="-11" y="-170" width="22" height="18" rx="6" fill="${clay(skin)}"/><g class="head" data-part="head">`
     + `<circle cx="-60" cy="-206" r="11" fill="${clay(skin)}"/><circle cx="60" cy="-206" r="11" fill="${clay(skin)}"/><ellipse cx="0" cy="-212" rx="62" ry="57" fill="${clay(skin)}"/>`
     + (isFlushed ? '<ellipse cx="0" cy="-196" rx="56" ry="36" fill="url(#flush)"/>' : '') + hairFront(look) + face(look) + (['low', 'phone'].includes(pose) ? '<ellipse cx="0" cy="-172" rx="46" ry="24" fill="url(#glow)"/>' : '') + '</g>';
-  const front = arms(look) + heldThing(look);
+  const front = `<g transform="scale(${facesViewerRight(look) ? 1 : -1} 1)">${arms(look)}${heldThing(look)}</g>`;
   const isHandOverFace = ['cover', 'chin', 'film', 'scratch', 'wipe', 'facepalm', 'whisper', 'yawn', 'doodle', 'scared'].includes(pose);
   return `<ellipse cx="0" cy="2" rx="78" ry="14" fill="url(#shadow)"/>${hairBack(look)}${legs(look)}${body}${hem}${collar(look)}`
     + (isHandOverFace ? head + front : front + head);

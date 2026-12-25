@@ -36,7 +36,7 @@ export const roles = {
         2: ['Em biết mà tự nhiên quên mất ạ.', 'Chờ em tí, em sắp nghĩ ra rồi ạ!', 'Em đoán thôi chứ chưa chắc ạ.'],
         3: ['Em đoán được, mà chưa chắc đúng ạ.', 'Cho em mấy giây, em sắp nghĩ ra ạ.', 'Cái này em biết sơ sơ thôi ạ.'],
       },
-      opinion: ['Em thấy ổn mà {cô}!'], tell: ['Vâng, em hiểu ngay ạ!'],
+      opinion: ['Em thấy ổn mà {cô}!'], tell: ['Vâng, em hiểu luôn rồi ạ!'],
       order: ['Vâng, để em làm luôn ạ.', 'Vâng, em làm loáng cái là xong ạ.'],
       remind: ['Em có làm gì đâu... vâng ạ.', 'Vâng, em dừng rồi đây ạ.'],
       greet: ['Dạ, có em ạ!', 'Dạ, {cô} hỏi em đi ạ!'],
@@ -52,7 +52,7 @@ export const roles = {
     english: 'Giỏi nhất lớp, nói được câu dài nhưng ngập ngừng, hay dừng lại tự sửa.',
     lines: {
       ask: {
-        1: ['Dạ... em không biết nói thế nào ạ.', 'Em... em nghĩ đã ạ.', 'Em sợ sai lắm ạ.'],
+        1: ['Dạ... em không biết nói thế nào ạ.', 'Em... để em nghĩ đã ạ.', 'Em sợ sai lắm ạ.'],
         2: ['Dạ... cho em nghĩ một chút ạ.', 'Dạ... em không chắc ạ.', 'Em... em sợ nói sai ạ.'],
         3: ['Dạ, cho em nghĩ thêm một chút ạ.', 'Em có nghĩ tới, mà em không chắc ạ.', 'Dạ, em hơi ngại nói ạ.'],
       },
@@ -72,7 +72,7 @@ export const roles = {
     english: 'Khá, nói đủ câu theo mẫu trong sách nên hơi cứng.',
     lines: {
       ask: {
-        1: ['Dạ, em không nhớ chắc ạ.', 'Dạ, để em nhớ lại ạ.', 'Em sợ nói sai nên em nghĩ đã ạ.'],
+        1: ['Dạ, em không nhớ chắc ạ.', 'Dạ, để em nhớ lại ạ.', 'Em sợ nói sai, để em nghĩ đã ạ.'],
         2: ['Dạ, em không nhớ chính xác ạ.', 'Dạ, để em xem lại cho chắc ạ.', 'Em chưa chắc nên chưa dám nói ạ.'],
         3: ['Dạ, em phải xem lại mới chắc được ạ.', 'Em không dám nói bừa ạ.', 'Dạ, cho em nhớ lại một chút ạ.'],
       },
@@ -96,7 +96,7 @@ export const roles = {
         2: ['Dạ? {Cô} hỏi lại được không ạ?', 'Ơ... em đang nghĩ dở ạ.', 'Em nghĩ mãi mà nó cứ bay mất ạ.'],
         3: ['Dạ, {cô} hỏi lại giúp em với ạ.', 'Em xin lỗi, em hơi mất tập trung ạ.', 'Em đang nghĩ dở, chưa ra ý ạ.'],
       },
-      opinion: ['Em thấy... hơi lạ lạ ạ.'], tell: ['A, vâng ạ.'],
+      opinion: ['Em thấy... cũng là lạ ạ.'], tell: ['A, vâng ạ.'],
       order: ['Dạ, em làm ngay đây ạ.', 'A, vâng, em làm ạ.'],
       remind: ['Dạ... em lơ đãng quá ạ.', 'Vâng, em chú ý đây ạ.'],
       greet: ['Ơ, {cô} đến lúc nào thế ạ?', 'Dạ? Em giật cả mình ạ.'],
@@ -112,7 +112,7 @@ export const roles = {
     english: 'Trung bình, nói từng cụm, dừng lâu giữa câu.',
     lines: {
       ask: {
-        1: ['Khoan ạ, em nghĩ đã.', 'Em nghĩ lâu một tí được không ạ?', 'Em nghĩ sắp ra rồi ạ.'],
+        1: ['Khoan ạ, để em nghĩ đã.', 'Em nghĩ lâu một tí được không ạ?', 'Em nghĩ sắp ra rồi ạ.'],
         2: ['Em nghĩ là... khoan, để em xem lại đã ạ.', 'Cho em nghĩ kỹ thêm tí nữa ạ.', 'Em chưa nghĩ xong ạ.'],
         3: ['Em chưa nghĩ kỹ nên chưa dám nói ạ.', 'Em chưa rõ lắm, để em xem lại ạ.', 'Em cần nghĩ thêm một chút ạ.'],
       },
@@ -152,12 +152,12 @@ export const roles = {
     english: 'Nói trôi chảy và dài, không sợ sai nhưng sai ngữ pháp liên tục.',
     lines: {
       ask: {
-        1: ['Ơ, em nhớ rồi lại quên mất ạ!', 'Câu này khó thế {cô}!', 'Em chịu thôi {cô} ơi!'],
+        1: ['Ơ, em nhớ rồi lại quên mất ạ!', 'Câu này khó thế {cô} ạ!', 'Em chịu thôi {cô} ơi!'],
         2: ['Ơ, cái này thì em chịu ạ.', 'Em nói nhiều thế mà câu này lại bí ạ.', 'Em quên mất rồi {cô} ơi!'],
         3: ['Câu này thì em chịu ạ.', 'Bình thường em nói nhiều mà câu này lại bí ạ.', 'Để em nghĩ cho có đầu có đuôi đã ạ.'],
       },
       opinion: ['Em thấy mỗi người một kiểu {cô} ạ!'], tell: ['Vâng, em nghe đây ạ!'],
-      order: ['Vâng, để em làm cho {cô} xem ạ!', 'Vâng, em làm liền tay luôn ạ!'],
+      order: ['Vâng, để em làm cho {cô} xem ạ!', 'Vâng, em bắt tay vào làm luôn ạ!'],
       remind: ['Ơ, vâng, em thôi ạ.', 'Vâng, em nghiêm túc đây ạ.'],
       greet: ['A, em chào {cô} ạ!', '{Cô} xuống đây với em ạ?'],
       hurt: ['Thôi, em không đùa nữa.', 'Em chỉ nói có một câu thôi mà...'],

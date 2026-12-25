@@ -329,8 +329,10 @@ const layer = (name) => `<g data-layer="${name}"></g>`;
 
 const part = (left, top, w, h, r, fill) => `<rect x="${left}" y="${top}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
 
+const plateWidth = (name) => Math.max(96, name.length * 12 + 20);
+
 function nameplates({ x, y, scale, seats, isFocus, plate = seats.length === 1 ? 1 : 0.82, plateY = 40 }, sitting) {
-  const plates = sitting.map(({ id, name }, i) => `<g data-seat="${id}" transform="translate(${seatOffsets({ seats })[i]} ${plateY}) scale(${plate})">${part(-48, -19, 96, 36, 13, isFocus && i === 0 ? '#fff' : '#fbe7c2')}<text y="7" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="23" fill="#14315E">${name}</text></g>`);
+  const plates = sitting.map(({ id, name }, i) => `<g data-seat="${id}" transform="translate(${seatOffsets({ seats })[i]} ${plateY}) scale(${plate})">${part(-plateWidth(name) / 2, -19, plateWidth(name), 36, 13, isFocus && i === 0 ? '#fff' : '#fbe7c2')}<text y="7" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="23" fill="#14315E">${name}</text></g>`);
   return `<g transform="translate(${x} ${y}) scale(${scale})">${plates.join('')}</g>`;
 }
 
@@ -358,11 +360,25 @@ const trims = { 1: ['#ffd98a', '#f4c25c'], 2: ['#c3d9ff', '#a4c4fb'], 3: ['#a9bb
 // Chữ Baloo 2 đậm rộng khoảng nửa cỡ chữ, tên môn dài thì chữ nhỏ lại cho vừa bảng.
 const BOARD_TEXT_WIDTH = 345;
 export const boardFontSize = (title) => Math.min(31, BOARD_TEXT_WIDTH / (title.length * 0.5));
-const classBoard = ({ grade, subject, boardLines }) => {
+const boardPanel = (left, top, width, height, writing) => `<g transform="translate(${left} ${top})"><rect x="4" y="7" width="${width}" height="${height}" rx="18" fill="#14315E" opacity=".1"/><rect width="${width}" height="${height}" rx="18" fill="url(#frame)"/><rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="11" fill="url(#board)"/>
+    ${writing}</g>`;
+const classBoard = ({ grade, subject, boardLines: [topic, , ...samples] }) => {
   const title = `Lớp ${grade}, ${subject.split(',')[0]}`;
-  return `<g transform="translate(590 200)"><rect x="4" y="7" width="420" height="138" rx="18" fill="#14315E" opacity=".1"/><rect width="420" height="138" rx="18" fill="url(#frame)"/><rect x="10" y="10" width="400" height="118" rx="11" fill="url(#board)"/>
-    <text x="210" y="62" text-anchor="middle" font-family="Baloo 2" font-size="${boardFontSize(title)}" font-weight="700" fill="#fff">${title}</text><text x="210" y="99" text-anchor="middle" font-family="Playwrite VN" font-size="15" fill="#eafaf2" opacity=".85">${boardLines[0]}</text></g>`;
+  if (samples.length === 0) {
+    return boardPanel(590, 200, 420, 138, `<text x="210" y="62" text-anchor="middle" font-family="Baloo 2" font-size="${boardFontSize(title)}" font-weight="700" fill="#fff">${title}</text><text x="210" y="99" text-anchor="middle" font-family="Playwrite VN" font-size="15" fill="#eafaf2" opacity=".85">${topic}</text>`);
+  }
+  // Có mẫu câu thì bảng rộng ra chứ không cao lên: phía trên là đồng hồ, phía dưới là tóc các bạn hàng sau.
+  return boardPanel(520, 180, 560, 158, `<text x="28" y="38" font-size="23" font-weight="700" fill="#fff">${title}</text><text x="532" y="37" text-anchor="end" font-family="Playwrite VN" font-size="15" fill="#eafaf2" opacity=".85">${topic}</text><path d="M28 50 H532" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
+    ${samples.map((sample, i) => `<text x="28" y="${74 + i * 27}" font-size="23" font-weight="500" fill="#fff">${sample}</text>`).join('')}`);
 };
+
+// Màn dọc có ô mục tiêu ở góc trái, nên bảng có mẫu câu dồn sang phải và phóng to cho dễ đọc.
+function tallBoard(situation, { width, left, top }) {
+  const hasSamples = situation.boardLines.length > 2;
+  const scale = hasSamples ? Math.min(1.45, width * 0.63 / 560) : 0.86;
+  const [x, y] = hasSamples ? [width * 0.355 - 520 * scale, top - 30 - 338 * scale] : [left + TALL.width / 2 - 800 * scale, top - 470];
+  return `<g transform="translate(${x} ${y}) scale(${scale})">${classBoard(situation)}</g>`;
+}
 
 // Hai bức tường bên chụm vào để căn phòng trông nhỏ và ấm.
 function wall(situation) {
@@ -383,7 +399,7 @@ function tallRoom(situation, { width, height, left, top }) {
   const middle = left + TALL.width / 2;
   return `<rect width="${width}" height="${horizon}" fill="url(#wallwarm)"/><rect y="${horizon - 128}" width="${width}" height="128" fill="${trim}"/><rect y="${horizon - 136}" width="${width}" height="12" fill="#fff"/>
     <rect y="${horizon}" width="${width}" height="${height}" fill="#dfbd8b"/><rect y="${horizon - 4}" width="${width}" height="8" fill="#fff" opacity=".8"/><ellipse cx="${middle}" cy="${top + 520}" rx="430" ry="210" fill="${trim}" opacity=".5"/>
-    ${width > 900 ? `<g transform="translate(${middle - 800 * 0.86} ${top - 470}) scale(.86)">${classBoard(situation)}</g>` : ''}<g transform="translate(${left - 330} ${horizon - 430})">${plant}</g><g transform="translate(${width - 120 - 1136 * 0.75} ${horizon - 432 * 0.75}) scale(.75)">${bookcase}</g>`;
+    ${width > 900 ? tallBoard(situation, { width, left, top }) : ''}<g transform="translate(${left - 330} ${horizon - 430})">${plant}</g><g transform="translate(${width - 120 - 1136 * 0.75} ${horizon - 432 * 0.75}) scale(.75)">${bookcase}</g>`;
 }
 
 const sunlight = '<path d="M326 200 H466 L980 900 H420Z" fill="url(#sunray)" style="pointer-events:none;filter:blur(22px)"/>';
@@ -471,7 +487,7 @@ export function createScene(container, { onPersonChosen }) {
 
   // Màn dọc thì hai ô phía trên và thanh nói chiếm chừng này điểm ảnh, theo phong.css, đã tính cả một dòng lời giáo viên.
   const SHORTEST_CLASS = 230;
-  const tallMargins = (width) => (width <= 620 ? { above: 310, below: 98 } : { above: 404, below: 48 });
+  const tallMargins = (width) => (width <= 620 ? { above: 310, below: 112 } : { above: 404, below: 88 });
 
   function measureFrame() {
     const { clientWidth, clientHeight } = container;
@@ -578,7 +594,7 @@ export function createScene(container, { onPersonChosen }) {
     const written = lines.slice(0, 4).map((line, i) => `<text x="24" y="${27 + i * 23}" font-size="16" fill="#213C77">${line}</text>`).join('');
     const reach = frame.isTall ? 200 : 380;
     const [left, right] = near.length === 1 ? [first - 350, first + 350] : [first - reach, last + reach];
-    const plates = near.map(({ seat, x }) => `<g data-seat="${people[seat].id}" transform="translate(${x} 688) scale(1.2)">${part(-52, -19, 104, 37, 13, seat === 0 ? '#fff' : '#fbe7c2')}<text y="8" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="25" fill="#14315E">${people[seat].name}</text></g>`).join('');
+    const plates = near.map(({ seat, x }) => `<g data-seat="${people[seat].id}" transform="translate(${x} 688) scale(1.2)">${part(-plateWidth(people[seat].name) / 2 - 4, -19, plateWidth(people[seat].name) + 8, 37, 13, seat === 0 ? '#fff' : '#fbe7c2')}<text y="8" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="25" fill="#14315E">${people[seat].name}</text></g>`).join('');
     return `<g transform="translate(0 ${near[0].y - nearDesk.y})">${part(left + 40, 690, right - left - 80, 230, 0, 'url(#deskfront)')}${part(left + 40, 696, right - left - 80, 22, 0, 'rgb(90 55 15 / .2)')}${part(left, 640, right - left, 62, 22, 'url(#desk)')}${part(left + 20, 645, right - left - 40, 9, 5, 'rgb(255 255 255 / .45)')}
       <g transform="translate(${lines.length ? Math.max(left + 10, first - 315) : first - 200} ${lines.length ? 712 : 640})">${lines.length ? `<rect width="425" height="${18 + lines.length * 23}" rx="10" fill="#fff" stroke="#c9d6ef" stroke-width="3"/><path d="M14 0 V${18 + lines.length * 23}" stroke="#E0473C" stroke-opacity=".4" stroke-width="2"/>${written}` : '<rect width="230" height="22" rx="6" fill="#fff"/><path d="M20 11 H210" stroke="#c9d6ef" stroke-width="3"/>'}</g>
       ${phone?.location === 'on_desk_face_down' ? part(first + 90, 640, 92, 20, 8, '#14315E') : ''}

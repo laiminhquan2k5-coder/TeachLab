@@ -1,8 +1,10 @@
+import { CONFIG } from './engine/config.js';
+
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 const harmlessErrors = ['no-speech', 'aborted'];
 const SHORTEST_SPEECH_MS = 300;
-// Người nói hay thả phím trước khi dứt chữ cuối, nên nghe thêm một nhịp.
-const TAIL_MS = 400;
+// Trình duyệt có khi trả kết quả cuối rất chậm, chờ chừng này rồi dùng những chữ đã nghe được.
+const LAST_RESULT_MS = 1200;
 const MOST_GUESSES = 5;
 const WINDOW_SECONDS = 0.1;
 let playing;
@@ -16,8 +18,6 @@ export async function connectMicrophone() {
   for (const track of stream.getTracks()) track.stop();
 }
 
-const keepTail = () => new Promise((resolve) => { setTimeout(resolve, TAIL_MS); });
-
 const guessesFrom = (results) => [...new Set(Array.from({ length: MOST_GUESSES }, (_, rank) =>
   results.map((alternatives) => (alternatives[rank] ?? alternatives[0]).transcript.trim()).join(' ')))];
 
@@ -28,8 +28,10 @@ export function listen({ language, onReady, onWords }) {
   recognition.continuous = true;
   recognition.interimResults = true;
   recognition.maxAlternatives = MOST_GUESSES;
+  let guesses = [];
+  let finish;
   const heard = new Promise((resolve, reject) => {
-    let guesses = [];
+    finish = () => resolve(guesses);
     recognition.addEventListener('audiostart', onReady);
     recognition.addEventListener('result', ({ results }) => {
       guesses = guessesFrom([...results]);
@@ -38,10 +40,16 @@ export function listen({ language, onReady, onWords }) {
     recognition.addEventListener('error', ({ error }) => {
       if (!harmlessErrors.includes(error)) reject(new Error(error));
     });
-    recognition.addEventListener('end', () => resolve(guesses));
+    recognition.addEventListener('end', finish);
   });
   recognition.start();
-  return { stop: () => keepTail().then(() => recognition.stop()), heard };
+  return {
+    stop() {
+      recognition.stop();
+      setTimeout(() => { finish(); recognition.abort(); }, LAST_RESULT_MS);
+    },
+    heard,
+  };
 }
 
 // heard cho ra đoạn ghi âm để máy chủ chép, hoặc undefined nếu vừa bấm đã thả.
@@ -50,7 +58,6 @@ export function record({ onReady }) {
   return {
     stop: async () => {
       const { recorder } = await opened;
-      await keepTail();
       if (recorder.state === 'recording') recorder.stop();
     },
     heard: opened.then(({ recorded }) => recorded),
@@ -66,7 +73,7 @@ async function openRecorder(onReady) {
     recorder.addEventListener('dataavailable', ({ data }) => chunks.push(data));
     recorder.addEventListener('stop', () => {
       for (const track of stream.getTracks()) track.stop();
-      const isTooShort = performance.now() - startedAt < SHORTEST_SPEECH_MS + TAIL_MS;
+      const isTooShort = performance.now() - startedAt < SHORTEST_SPEECH_MS + CONFIG.talk.tailMs;
       resolve(isTooShort ? undefined : new Blob(chunks, { type: recorder.mimeType }));
     });
   });
@@ -94,7 +101,6 @@ export async function readLoudness(blob) {
 /* Học sinh nói */
 
 const vietnameseVoices = () => speechSynthesis.getVoices().filter(({ lang }) => lang.startsWith('vi'));
-export const canSpeak = () => vietnameseVoices().length > 0;
 
 const volumes = { mutter: 0.7, whisper: 0.45, loud: 1, shaky: 0.75, sulky: 0.8 };
 

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cộng đồng và gói học | ULIS TeachLab</title>
+  <meta name="description" content="Nhóm cộng đồng, gói luyện tập, tài liệu, tập huấn và kỳ thi đánh giá của ULIS TeachLab.">
+  <script>
+    // ĐIỀN LINK NHÓM Ở ĐÂY. Ảnh QR chép vào thư mục public/assets rồi ghi tên file, như hai dòng dưới.
+    // Có link thì ô mới hiện nút "Vào nhóm". Hai ảnh QR hiện chỉ chứa tên nhóm, có link thì tạo lại ảnh từ link đó.
+    const groups = {
+      facebook: { link: '', qrFile: 'qr-facebook.png' },
+      zalo: { link: '', qrFile: 'qr-zalo.png' },
+    };
+  </script>
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="cong-dong.css">
+  <script src="fit.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <nav aria-label="Chính">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M0 11 20 1l20 10-20 10z" fill="#14315E"/><path d="M20 1l20 10-5 2.5L20 6z" fill="#3a5683"/><circle cx="20" cy="9" r="1.6" fill="#fff"/><path d="M8 17l12 6 12-6v9c0 2-5 4-12 4S8 28 8 26z" fill="#2F6FE0"/><rect x="38" y="12" width="3.6" height="16" fill="#F2A623"/><path d="M38 28h3.6l-1.8 5z" fill="#f6d79c"/></svg>
+      <b>ULIS <span>TeachLab</span></b>
+    </a>
+    <div class="links"><a href="index.html#thu">Thử ngay</a><a href="index.html#cach-luyen">Cách luyện</a><a href="cong-dong.html" aria-current="true">Cộng đồng và gói học</a></div>
+    <div class="auth" id="auth"><a class="login out" href="tai-khoan.html#dang-nhap">Đăng nhập</a><a class="login reg" href="tai-khoan.html#dang-ky">Đăng ký</a></div>
+  </nav>
+</header>
+
+<main>
+<section class="band community">
+  <div class="in">
+    <div>
+      <h1>Cộng đồng và gói học</h1>
+      <span class="pencil"></span>
+      <p class="lead">Vào nhóm để trao đổi với các bạn cùng luyện, rồi chọn cách học hợp với bạn.</p>
+      <svg class="friends" id="friends" viewBox="0 0 480 224" aria-hidden="true"></svg>
+    </div>
+    <div class="groups">
+      <article class="group" data-group="facebook">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#2F6FE0"/><path d="M13.3 19v-6h2.1l.4-2.5h-2.5V9c0-.8.3-1.3 1.4-1.3h1.2V5.5c-.4-.1-1.1-.1-1.8-.1-2 0-3.3 1.2-3.3 3.3v1.8H8.6V13h2.2v6z" fill="#fff"/></svg>Nhóm Facebook</h2>
+        <div class="qr">Mã QR</div>
+      </article>
+      <article class="group" data-group="zalo">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c6.1 0 11 4.2 11 9.5s-4.9 9.5-11 9.5c-1.3 0-2.6-.2-3.8-.6L3 22.5l1.3-4.3C2.3 16.5 1 13.9 1 11c0-5.3 4.9-9.5 11-9.5z" fill="#2F6FE0"/><path d="M8.3 7.6h7.2L8.7 14.6h7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Nhóm Zalo</h2>
+        <div class="qr">Mã QR</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band practice" id="goi-luyen-tap">
+  <div class="in">
+    <div>
+      <h2 class="big">Gói luyện tập</h2>
+      <p class="sub">Gói được chia theo số lượng tình huống và tần suất sử dụng.</p>
+    </div>
+    <div class="ticket">
+      <div><h3>Gói tiêu chuẩn</h3><p>Giá gốc <s>100.000đ</s></p></div>
+      <p class="price"><span class="off">Giảm 5%</span><strong>95.000đ</strong></p>
+    </div>
+  </div>
+</section>
+
+<section class="band training" id="nghiep-vu">
+  <div class="in">
+    <h2 class="big">Nâng cao năng lực nghiệp vụ sư phạm (NVSP)</h2>
+    <div class="offers">
+      <article class="offer">
+        <h3>Bộ tài liệu tự đọc</h3>
+        <svg viewBox="0 0 210 120" aria-hidden="true"><rect x="34" y="84" width="142" height="22" rx="6" fill="#14315E"/><rect x="44" y="89" width="126" height="12" rx="3" fill="#fff"/><rect x="42" y="60" width="126" height="22" rx="6" fill="#F2A623"/><rect x="52" y="65" width="112" height="12" rx="3" fill="#fff"/><rect x="50" y="36" width="118" height="22" rx="6" fill="#2F6FE0"/><rect x="60" y="41" width="104" height="12" rx="3" fill="#fff"/><path d="M146 36v30l-8-6-8 6V36z" fill="#E0473C"/></svg>
+        <p class="price"><strong>50.000đ</strong> đến <strong>100.000đ</strong> một&nbsp;bộ</p>
+      </article>
+      <article class="offer">
+        <h3>Tập huấn chuyên đề 2 tiếng</h3>
+        <ul class="classes">
+          <li data-seats="30"><b>Lớp 30 người</b><p class="price">khoảng <strong>1.000.000đ</strong></p></li>
+          <li data-seats="20"><b>Lớp 20 người</b><p class="price"><strong>2.000.000đ</strong></p></li>
+          <li data-seats="10"><b>Lớp 10 người</b><p class="price"><strong>3.000.000đ</strong></p></li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band need exam" id="ky-thi">
+  <div class="in">
+    <h2 class="big">Kỳ thi đánh&nbsp;giá trực&nbsp;tuyến</h2>
+    <dl>
+      <div><dt>Ôn tập</dt><dd>Miễn phí</dd></div>
+      <div><dt>Lệ phí làm bài kiểm tra đánh giá và cấp chứng chỉ</dt><dd>6.000.000đ</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="band"><div class="in"><div><b>ULIS TeachLab</b><span>Trường Đại học Ngoại ngữ, ĐHQGHN</span></div><div><b>Dự án cuộc thi</b><span>THẮP LỬA KHỞI NGHIỆP SÁNG TẠO 2026</span></div></div></footer>
+
+<script type="module">
+  import { readUser } from './account.js';
+  import { element } from './dom.js';
+  import { mountDefs, place } from './dolls.js';
+
+  function openGroup(name, { link, qrFile }) {
+    const box = document.querySelector(`[data-group="${name}"]`);
+    if (qrFile) box.querySelector('.qr').replaceChildren(element('img', { src: `assets/${qrFile}`, alt: `Mã QR ${box.querySelector('h2').textContent}` }));
+    if (link) box.append(element('a', { className: 'btn gold', href: link, target: '_blank', rel: 'noreferrer', textContent: 'Vào nhóm' }));
+  }
+
+  for (const [name, group] of Object.entries(groups)) openGroup(name, group);
+
+  for (const size of document.querySelectorAll('[data-seats]')) {
+    size.prepend(element('span', { className: 'seats', ariaHidden: 'true' }, ...Array.from({ length: size.dataset.seats }, () => element('i'))));
+  }
+
+  mountDefs();
+  const uniform = { scarf: true, skin: '#f4c9a4' };
+  document.getElementById('friends').innerHTML = '<ellipse cx="240" cy="206" rx="226" ry="17" fill="#a9c8ff"/>'
+    + place({ ...uniform, hair: '#5a3220', long: true, lash: true, skirt: true, pose: 'raise', mood: 'happy' }, 82, 208, 0.7, 'bob', 0)
+    + place({ ...uniform, skin: '#e9b48a', hair: '#2a1b14', mood: 'laugh' }, 188, 210, 0.7, 'bob', -0.6)
+    + place({ ...uniform, skin: '#f5cfae', hair: '#6b3a22', long: true, lash: true, skirt: true, mood: 'happy' }, 294, 210, 0.7, 'bob', -1.1)
+    + place({ ...uniform, skin: '#d9a47c', hair: '#1a120c', bottom: '#33476f', pose: 'raise', mood: 'happy' }, 400, 208, 0.7, 'bob', -1.7);
+
+  if (await readUser()) document.getElementById('auth').replaceChildren(element('a', { className: 'login reg', href: 'phong.html', textContent: 'Vào phòng luyện' }));
+</script>
+</body>
+</html>

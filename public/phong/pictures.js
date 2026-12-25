@@ -56,7 +56,7 @@ export function situationPicture(situation, { isWide = false } = {}) {
   const frame = isWide ? 'viewBox="0 10 560 320" preserveAspectRatio="xMidYMax meet" overflow="visible"' : 'viewBox="20 14 420 316" preserveAspectRatio="xMidYMax slice"';
   const band = (y, height, fill) => `<rect x="-900" y="${y}" width="2360" height="${height}" fill="${fill}"/>`;
   return `<svg ${frame} aria-hidden="true">${band(-200, 530, wall[0])}${band(196, 134, wall[1])}${band(192, 7, 'rgb(255 255 255 / .8)')}
-    ${isTeaching ? chalkboard(boardLines, isWide) : bigWindow(isWide) + poster(boardLines, isWide)}
+    ${isTeaching ? chalkboard(boardLines.slice(0, 2), isWide) : bigWindow(isWide) + poster(boardLines, isWide)}
     ${place({ ...student.partner.doll, ...partnerLook }, 376, 372, size * 0.94, 'bob', -1.4)}${place({ ...student.doll, ...look }, 208, 376, size, 'bob')}
     <rect x="52" y="296" width="456" height="60" fill="#c99556"/><rect x="36" y="282" width="488" height="24" rx="11" fill="url(#desk)"/><rect x="286" y="274" width="74" height="10" rx="4" fill="#fff"/><rect x="396" y="270" width="80" height="14" rx="5" fill="#2F6FE0"/><rect x="402" y="260" width="68" height="11" rx="4" fill="#F2A623"/></svg>`;
 }
